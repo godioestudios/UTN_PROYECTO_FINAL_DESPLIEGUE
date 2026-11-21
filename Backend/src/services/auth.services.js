@@ -1,18 +1,40 @@
+/*
+La capa de servicios concentra la LOGICA DE NEGOCIO de cada endpoint:
+aqui decidimos que se puede hacer y que no (validaciones, reglas, tokens, mails).
+
+El controller solo se encarga de HTTP (leer request, responder response)
+y delega toda esta logica acá.
+*/
+
 import ENVIRONMENT from "../config/environment.config.js"
 import mailer_transporter from "../config/mailer.config.js"
 import user_repository from "../repositories/user.repository.js"
 import { compareHash, generateHash } from "../utils/bcrypt.util.js"
-import verification_email_template from "../utils/email-templates/verification-email.template.js"
-import reset_password_email_template from "../utils/email-templates/reset-password-email.template.js"
 import ServerError from "../utils/error.util.js"
+import { verificationEmailTemplate, resetPasswordEmailTemplate } from "../utils/email-templates.js"
 import jwt from 'jsonwebtoken'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /* 
-Enviamos el mail de verificacion (se reutiliza en register y en resend)
+Email invalido / campos faltantes: son errores de negocio que las validaciones
+de ambos endpoints comparten, asi que los centralizamos aca
 */
-async function sendVerificationEmail(email) {
-    const verify_email_token = jwt.sign(
+function validateEmail(email) {
+    if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email)) {
+        throw new ServerError(
+            'Email is incorrect',
+            400
+        )
+    }
+}
+
+/* 
+Helper interno: genera el token de verificacion (JWT de 7 dias)
+y envia el mail con el link apuntando al FRONTEND /verify-email?verification_token=...
+*/
+async function sendVerificationEmailTo(email) {
+    const verification_email_token = jwt.sign(
         {
             email: email
         },
@@ -22,21 +44,63 @@ async function sendVerificationEmail(email) {
         }
     )
 
+    const verification_email_url =
+        ENVIRONMENT.URL_FRONTEND
+        + '/verify-email?verification_token='
+        + verification_email_token
+
     await mailer_transporter.sendMail(
         {
             to: email,
             from: ENVIRONMENT.GMAIL_USER,
             subject: "Verifica tu cuenta",
-            html: verification_email_template(verify_email_token)
+            html: verificationEmailTemplate(verification_email_url)
         }
     )
 }
 
+/* 
+Helper interno: genera el token de restablecimiento (JWT de 1 hora)
+y envia el mail con el link apuntando al FRONTEND /reset-password?reset_token=...
+El token viaja con un "purpose" para que no se pueda usar un token de
+verificacion de email como token de reseteo (y viceversa).
+*/
+async function sendPasswordResetEmailTo(email) {
+    const reset_password_token = jwt.sign(
+        {
+            email: email,
+            purpose: 'password_reset'
+        },
+        ENVIRONMENT.JWT_SECRET_KEY,
+        {
+            expiresIn: '1h' // -> expira en 1 hora
+        }
+    )
+
+    const reset_password_url =
+        ENVIRONMENT.URL_FRONTEND
+        + '/reset-password?reset_token='
+        + reset_password_token
+
+    await mailer_transporter.sendMail(
+        {
+            to: email,
+            from: ENVIRONMENT.GMAIL_USER,
+            subject: "Restablece tu contrasena",
+            html: resetPasswordEmailTemplate(reset_password_url)
+        }
+    )
+}
 
 /* 
-Registra el usuario: valida datos, verifica que el email no este usado, encripta la password, crea el usuario y envia el mail de verificacion
+REGISTER (lógica del endpoint POST /api/auth/register)
+1. valida los datos
+2. valida que el email no este usado
+3. encripta la password
+4. crea el usuario
+5. envia el mail de verificacion
 */
-async function register(username, email, password) {
+export async function registerUser(username, email, password) {
     if (!username || !email || !password) {
         throw new ServerError(
             "Email, password and username is required",
@@ -44,12 +108,7 @@ async function register(username, email, password) {
         )
     }
 
-    if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-        throw new ServerError(
-            "Email is incorrect",
-            400
-        )
-    }
+    validateEmail(email)
 
     //Validar si el mail ya esta registrado
     const user_already_exist = await user_repository.getByEmail(email)
@@ -68,16 +127,23 @@ async function register(username, email, password) {
 
     await user_repository.create(username, email, password_hash)
 
-    await sendVerificationEmail(email)
+    await sendVerificationEmailTo(email)
 }
 
-
 /* 
-Inicia sesion: verifica el usuario, compara la contraseña contra el hash guardado en DB y crea el token de acceso
+LOGIN (lógica del endpoint POST /api/auth/login)
+1. valida los datos
+2. busca al usuario por email
+3. compara la password contra el hash guardado en DB
+4. valida que el email este verificado
+5. crea el token de acceso (sesion) y lo devuelve al controller
 */
-async function login(email, password) {
+export async function loginUser(email, password) {
     if (
-        !email || !password || typeof email !== "string" || typeof password !== "string"
+        !email
+        || !password
+        || typeof email !== "string"
+        || typeof password !== "string"
     ) {
         throw new ServerError(
             "Email and password are required",
@@ -85,13 +151,7 @@ async function login(email, password) {
         );
     }
 
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { 
-        throw new ServerError(
-            "Email is incorrect",
-            400
-        );
-    }
+    validateEmail(email)
 
     const user = await user_repository.getByEmail(email)
 
@@ -103,7 +163,7 @@ async function login(email, password) {
     }
 
     //Compara el hash guardado en DB contra la contraseña que nos envió por body el cliente.
-    const isPasswordValid = await compareHash(password, user.password); 
+    const isPasswordValid = await compareHash(password, user.password);
     if (!isPasswordValid) {
         throw new ServerError(
             "Invalid email or password",
@@ -111,17 +171,14 @@ async function login(email, password) {
         );
     }
 
-
-    if(!user.email_verificado){
+    if (!user.email_verificado) {
         throw new ServerError(
             'Email no verificado',
             403
         )
     }
 
-
     /* Crear un token firmado de sesion */
-
     const auth_token = jwt.sign(
         {
             //Aca va a info que queres guardar en la credencial
@@ -135,132 +192,34 @@ async function login(email, password) {
     return auth_token
 }
 
-
 /* 
-Verifica el token del link: valida firma/expiracion, busca el usuario, verifica que este activo y sin verificar, y lo marca como verificado
+VERIFY EMAIL (lógica del endpoint GET /api/auth/verify-email?verification_token=...)
+1. valida que llegue el token
+2. decodifica/valida el JWT
+3. busca al usuario
+4. valida que este activo y no este ya verificado
+5. marca el email como verificado
 */
-async function verifyEmail(verify_email_token) {
-    //Verificar el token
-    const {email} = jwt.verify(
-        verify_email_token,
-        ENVIRONMENT.JWT_SECRET_KEY
-    )
+export async function verifyUserEmail(verification_token) {
+    if (!verification_token) {
+        throw new ServerError('Token de verificacion requerido', 400)
+    }
 
-    const user_found = await user_repository.getByEmail(email)
+    let token_payload
+    try {
+        //Verificar el token
+        token_payload = jwt.verify(
+            verification_token,
+            ENVIRONMENT.JWT_SECRET_KEY
+        )
+    }
+    catch (error) {
+        throw new ServerError('El token de verificacion es invalido o expiro', 400)
+    }
+
+    const user_found = await user_repository.getByEmail(token_payload.email)
 
     //Si no existe el usuario error
-    if(!user_found){
-        throw new ServerError('Usuario no encontrado', 404)
-    }
-
-    if(!user_found.activo){
-        throw new ServerError('Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error', 403)
-    }
-
-    //Si ya estas verificado deja de intentar verificarte
-    if(user_found.email_verificado){
-        throw new ServerError('Ya estas verificado', 400)
-    }
-
-    //Actualizamos al usuario para verificarlo
-    await user_repository.updateById(
-        user_found._id, 
-        {
-            email_verificado: true
-        }
-    )
-}
-
-
-/* 
-Reenvia el mail de verificacion: si el usuario existe y falta verificar re-genera el token y reenvia el mail
-En cualquier caso la respuesta es la misma para no revelar si la cuenta existe
-*/
-async function resendVerificationEmail(email) {
-    if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-        throw new ServerError('Email is incorrect', 400)
-    }
-
-    const user_found = await user_repository.getByEmail(email)
-
-    //Si existe y falta verificar re-creamos el token y reenviamos el mail
-    if(user_found && !user_found.email_verificado){
-        await sendVerificationEmail(email)
-    }
-
-    return 'Se enviara un mail con los pasos para verificar en caso de que la cuenta sea real'
-}
-
-
-/* 
-Enviamos el mail para restablecer la contraseña con un token de 1 hora
-*/
-async function sendPasswordResetEmail(email) {
-    const reset_password_token = jwt.sign(
-        {
-            email: email,
-            type: 'reset_password' // para que este token no se pueda usar en verify-email ni como credencial de sesion
-        },
-        ENVIRONMENT.JWT_SECRET_KEY,
-        {
-            expiresIn: '1h'
-        }
-    )
-
-    await mailer_transporter.sendMail(
-        {
-            to: email,
-            from: ENVIRONMENT.GMAIL_USER,
-            subject: "Restablecer tu contraseña",
-            html: reset_password_email_template(reset_password_token)
-        }
-    )
-}
-
-
-/* 
-Solicita el restablecimiento: si el usuario existe le envia el mail con el token
-En cualquier caso la respuesta es la misma para no revelar si la cuenta existe
-*/
-async function forgotPassword(email) {
-    if (!email || typeof email !== 'string') {
-        throw new ServerError('Email is required', 400)
-    }
-
-    if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-        throw new ServerError('Email is incorrect', 400)
-    }
-
-    const user_found = await user_repository.getByEmail(email)
-
-    if (user_found && user_found.activo) {
-        await sendPasswordResetEmail(email)
-    }
-
-    return 'Se enviara un mail con los pasos para restablecer la contraseña en caso de que la cuenta sea real'
-}
-
-
-/* 
-Restablece la contraseña: valida el token del link, busca el usuario y guarda la nueva password encriptada
-*/
-async function resetPassword(reset_password_token, password) {
-    if (!reset_password_token || !password || typeof password !== 'string') {
-        throw new ServerError('Token and password are required', 400)
-    }
-
-    //Verificar el token (firma y expiracion)
-    const { email, type } = jwt.verify(
-        reset_password_token,
-        ENVIRONMENT.JWT_SECRET_KEY
-    )
-
-    if (type !== 'reset_password') {
-        throw new ServerError('Token invalido', 400)
-    }
-
-    const user_found = await user_repository.getByEmail(email)
-
     if (!user_found) {
         throw new ServerError('Usuario no encontrado', 404)
     }
@@ -269,6 +228,108 @@ async function resetPassword(reset_password_token, password) {
         throw new ServerError('Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error', 403)
     }
 
+    //Si ya estas verificado deja de intentar verificarte
+    if (user_found.email_verificado) {
+        throw new ServerError('Ya estas verificado', 400)
+    }
+
+    //Actualizamos al usuario para verificarlo
+    await user_repository.updateById(
+        user_found._id,
+        {
+            email_verificado: true
+        }
+    )
+}
+
+/* 
+RESEND VERIFICATION EMAIL (lógica del endpoint GET /api/auth/verify-email/:email/resend)
+1. valida el formato del email
+2. busca al usuario y SOLO envia el mail si existe, esta activo y no esta verificado
+3. respondemos SIEMPRE lo mismo: no revelamos si el email esta registrado,
+    desactivado o ya verificado, para que nadie pueda "descubrir" que cuentas existen.
+*/
+export async function resendVerificationEmail(email) {
+    validateEmail(email)
+
+    const user_found = await user_repository.getByEmail(email)
+
+    if (
+        user_found
+        && user_found.activo
+        && !user_found.email_verificado
+    ) {
+        //Re-creamos el token de verificacion y reenviamos el mail
+        await sendVerificationEmailTo(email)
+    }
+}
+
+/* 
+FORGOT PASSWORD (lógica del endpoint POST /api/auth/forgot-password)
+1. valida el formato del email
+2. busca al usuario y SOLO envia el mail si existe y esta activo
+3. respondemos SIEMPRE lo mismo: no revelamos si el email esta registrado,
+    igual que en el reenvio de verificacion, para que nadie pueda
+    "descubrir" que cuentas existen.
+*/
+export async function forgotPassword(email) {
+    validateEmail(email)
+
+    const user_found = await user_repository.getByEmail(email)
+
+    if (user_found && user_found.activo) {
+        //Generamos el token de reseteo y enviamos el mail con el link
+        await sendPasswordResetEmailTo(email)
+    }
+}
+
+/* 
+RESET PASSWORD (lógica del endpoint POST /api/auth/reset-password)
+1. valida que lleguen el token y la nueva password
+2. decodifica/valida el JWT (aca el vencimiento de 1 hora hace su trabajo)
+3. valida que el token sea especifico para resetear password
+4. busca al usuario y valida que este activo
+5. encripta la nueva password y la guarda en DB
+   (la comparacion de password/confirmacion la hace el FRONTEND)
+*/
+export async function resetPassword(reset_token, password) {
+    if (!reset_token || typeof reset_token !== 'string') {
+        throw new ServerError('Token de restablecimiento requerido', 400)
+    }
+
+    if (!password || typeof password !== 'string') {
+        throw new ServerError('La nueva contrasena es requerida', 400)
+    }
+
+    let token_payload
+    try {
+        //Verificar el token
+        token_payload = jwt.verify(
+            reset_token,
+            ENVIRONMENT.JWT_SECRET_KEY
+        )
+    }
+    catch (error) {
+        throw new ServerError('El token de restablecimiento es invalido o expiro', 400)
+    }
+
+    //Un token de verificacion de email no debe poder usarse para resetear la password
+    if (token_payload.purpose !== 'password_reset') {
+        throw new ServerError('El token de restablecimiento es invalido', 400)
+    }
+
+    const user_found = await user_repository.getByEmail(token_payload.email)
+
+    //Si no existe el usuario error
+    if (!user_found) {
+        throw new ServerError('Usuario no encontrado', 404)
+    }
+
+    if (!user_found.activo) {
+        throw new ServerError('Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error', 403)
+    }
+
+    //Encriptamos la nueva password para que en DB se guarde un dato irreversible
     const password_hash = await generateHash(password)
 
     await user_repository.updateById(
@@ -277,14 +338,4 @@ async function resetPassword(reset_password_token, password) {
             password: password_hash
         }
     )
-}
-
-
-export default {
-    register,
-    login,
-    verifyEmail,
-    resendVerificationEmail,
-    forgotPassword,
-    resetPassword
 }

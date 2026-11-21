@@ -1,24 +1,38 @@
 import Member from "../models/member.model.js"
 
 class MemberRepository {
-    async create(userId, workspaceId, role) {
+    async create(userId, workspaceId, role, invitacion_aceptada = true) {
         return await Member.create({
             fk_id_usuario: userId,
             fk_id_espacio_trabajo: workspaceId,
             rol: role,
-            active: true
+            activo: true,
+            invitacion_aceptada: invitacion_aceptada
         })
     }
 
     async deleteById(memberId) {
-        const result = await Member.findByIdAndDelete(memberId)
-        console.log(result)
+        return await Member.findByIdAndDelete(memberId)
+    }
+
+    async getMembershipByIdAndWorkspace(memberId, workspaceId) {
+        return await Member.findOne({
+            _id: memberId,
+            fk_id_espacio_trabajo: workspaceId
+        })
+    }
+
+    async markInvitationAccepted(memberId) {
+        return await Member.findByIdAndUpdate(
+            memberId,
+            { invitacion_aceptada: true },
+            { new: true }
+        )
     }
 
     async updateRoleById(memberId, role) {
         const result = await Member.findByIdAndUpdate(memberId, { rol: role })
         console.log(result)
-        return result
     }
 
 
@@ -56,30 +70,26 @@ class MemberRepository {
         )
     }
 
+    /*
+    formato:
+        {
+            member_id,
+            member_nombre,
+            member_rol
+        }
+    */
     //Traer todos miembros de un espacio de trabajo
     async getAllMembershipsByWorkspaceId(workspace_id){
         const result = await Member
         .find({fk_id_espacio_trabajo: workspace_id})
-        .populate('fk_id_usuario', 'nombre email')
-        return result
-    }
-
-    /* 
-    Lista de miembros de un workspace con su nombre y rol:
-        [{ member_id, nombre, rol }]
-    */
-    async getAllMembersNameAndRolByWorkspaceId(workspace_id){
-        const result = await Member
-        .find({fk_id_espacio_trabajo: workspace_id})
-        .select('rol fk_id_usuario')
         .populate('fk_id_usuario', 'nombre')
 
         return result.map(
             membership => {
                 return {
                     member_id: membership._id,
-                    nombre: membership.fk_id_usuario.nombre,
-                    rol: membership.rol
+                    member_nombre: membership.fk_id_usuario.nombre,
+                    member_rol: membership.rol
                 }
             }
         )

@@ -79,10 +79,10 @@ export default function WorkspaceList() {
                                                     <span
                                                         key={member.member_id}
                                                         className='workspace-member-initial'
-                                                        style={{ backgroundColor: getMemberColor(member.nombre) }}
-                                                        title={member.nombre}
+                                                        style={{ backgroundColor: getMemberColor(member.member_nombre) }}
+                                                        title={member.member_nombre}
                                                     >
-                                                        {member.nombre.charAt(0).toUpperCase()}
+                                                        {member.member_nombre.charAt(0).toUpperCase()}
                                                     </span>
                                                 ))}
                                                 <span className='workspace-item-members-count'>

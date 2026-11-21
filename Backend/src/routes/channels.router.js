@@ -1,22 +1,180 @@
 import express from 'express'
+import {
+    getAllChanelsByWorkspaceId,
+    createChannel,
+    getChannelById,
+    updateChannelById,
+    deleteChannelById
+} from '../controllers/channel.controller.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
-import { createChannel, getAllChanelsByWorkspaceId } from '../controllers/channel.controller.js'
+import channelMiddleware from '../middlewares/channel.middleware.js'
 
 const channel_router = express.Router({ mergeParams: true })
 
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels:
+ *   get:
+ *     summary: Lista los canales del workspace
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Lista de canales
+ *       403:
+ *         description: El usuario no pertenece al workspace
+ *       404:
+ *         description: Workspace no encontrado
+ */
 channel_router.get(
     '/',
     authMiddleware,
-    workspaceMiddleware(['owner']),
+    workspaceMiddleware([]),
     getAllChanelsByWorkspaceId
 )
 
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels:
+ *   post:
+ *     summary: Crea un canal en el workspace
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name: { type: string, maxLength: 80 }
+ *               description: { type: string, maxLength: 1000 }
+ *     responses:
+ *       201:
+ *         description: Canal creado
+ *       400:
+ *         description: Datos invalidos
+ *       409:
+ *         description: Ya existe un canal con ese nombre
+ */
 channel_router.post(
     '/',
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
     createChannel
+)
+
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels/{channel_id}:
+ *   get:
+ *     summary: Obtiene un canal
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: channel_id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Canal obtenido correctamente }
+ *       404: { description: Workspace o canal no encontrado }
+ */
+channel_router.get(
+    '/:channel_id',
+    authMiddleware,
+    workspaceMiddleware([]),
+    channelMiddleware(),
+    getChannelById
+)
+
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels/{channel_id}:
+ *   put:
+ *     summary: Actualiza un canal
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: channel_id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, description]
+ *             properties:
+ *               name: { type: string, maxLength: 80 }
+ *               description: { type: string, maxLength: 1000 }
+ *     responses:
+ *       200: { description: Canal actualizado correctamente }
+ *       400: { description: Datos invalidos }
+ *       404: { description: Canal no encontrado }
+ *       409: { description: Nombre duplicado }
+ */
+channel_router.put(
+    '/:channel_id',
+    authMiddleware,
+    workspaceMiddleware(['owner', 'admin']),
+    channelMiddleware(),
+    updateChannelById
+)
+
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels/{channel_id}:
+ *   delete:
+ *     summary: Elimina un canal
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: channel_id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200: { description: Canal eliminado correctamente }
+ *       404: { description: Canal no encontrado }
+ */
+channel_router.delete(
+    '/:channel_id',
+    authMiddleware,
+    workspaceMiddleware(['owner', 'admin']),
+    channelMiddleware(),
+    deleteChannelById
 )
 
 export default channel_router

@@ -56,7 +56,7 @@ class UserRepository {
  
     //MONGO DB
     async get() {
-        const result = await User.find().select('-password')
+        const result = await User.find()
         return result
     }
 
@@ -89,13 +89,13 @@ class UserRepository {
         })
         .limit(5)
 
-        return result
+        return user
     }
 
     
     //MongoDB
    async getById (user_id){
-        const result = await User.findById(user_id).select('-password')
+        const result = await User.findById(user_id)
     
         return result
     }
