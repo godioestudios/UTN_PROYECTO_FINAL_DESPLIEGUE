@@ -50,7 +50,7 @@ class MemberRepository {
     async getAllWorkspaceByUserId (user_id){
         //Traer todas las membresias de un usuario
         const result = await Member
-        .find({fk_id_usuario: user_id, invitacion_aceptada: true})
+        .find({ fk_id_usuario: user_id, activo: true, invitacion_aceptada: true })
         .select('rol fecha_creacion fk_id_espacio_trabajo')
         .populate(
             'fk_id_espacio_trabajo',
@@ -89,7 +89,7 @@ class MemberRepository {
     //Traer todos miembros de un espacio de trabajo
     async getAllMembershipsByWorkspaceId(workspace_id){
         const result = await Member
-        .find({fk_id_espacio_trabajo: workspace_id, invitacion_aceptada: true})
+        .find({ fk_id_espacio_trabajo: workspace_id, activo: true, invitacion_aceptada: true })
         .populate('fk_id_usuario', 'nombre')
 
         return result.flatMap(membership => {
@@ -114,6 +114,15 @@ class MemberRepository {
 
     async getMembershipByUserAndWorkspace (user_id, workspace_id){
         return await Member.findOne({fk_id_usuario:user_id, fk_id_espacio_trabajo: workspace_id })
+    }
+
+    async getActiveMembershipByUserAndWorkspace(user_id, workspace_id) {
+        return await Member.findOne({
+            fk_id_usuario: user_id,
+            fk_id_espacio_trabajo: workspace_id,
+            activo: true,
+            invitacion_aceptada: true
+        })
     }
 
 

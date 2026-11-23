@@ -13,6 +13,7 @@ import {
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
 import channelMiddleware from '../middlewares/channel.middleware.js'
+import { validateBody } from '../middlewares/validation.middleware.js'
 
 const channel_router = express.Router({ mergeParams: true })
 
@@ -79,6 +80,10 @@ channel_router.post(
     '/',
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
+    validateBody([
+        { name: 'name', required: true, type: 'string', maxLength: 80 },
+        { name: 'description', type: 'string', maxLength: 1000 }
+    ]),
     createChannel
 )
 
@@ -149,6 +154,10 @@ channel_router.put(
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
     channelMiddleware(),
+    validateBody([
+        { name: 'name', required: true, type: 'string', maxLength: 80 },
+        { name: 'description', type: 'string', maxLength: 1000 }
+    ]),
     updateChannelById
 )
 

@@ -1,5 +1,6 @@
 import express from 'express'
 import { login, register, verifyEmail, resendVerificationEmail, forgotPassword, resetPassword } from '../controllers/auth.controller.js'
+import { validateBody } from '../middlewares/validation.middleware.js'
 
 const auth_router = express.Router()
 
@@ -86,7 +87,15 @@ Validacion del email del usuario
  *       503:
  *         $ref: '#/components/responses/ServiceUnavailable503'
  */
-auth_router.post('/register', register)
+auth_router.post(
+    '/register',
+    validateBody([
+        { name: 'username', required: true, type: 'string', maxLength: 100 },
+        { name: 'email', required: true, type: 'string', maxLength: 254 },
+        { name: 'password', required: true, type: 'string', maxLength: 128 }
+    ]),
+    register
+)
 
 /*
 Cuando un usuario inicia sesion debemos crear de alguna forma la sesion
@@ -99,7 +108,7 @@ Cuando un usuario inicia sesion debemos crear de alguna forma la sesion
  *     summary: Inicia sesion y devuelve el token de sesion
  *     description: |
  *       Valida las credenciales contra la DB, exige que el email este verificado
- *       y firma un JWT de sesion (id, name, email). El token no expira: el
+ *       y firma un JWT de sesion (id, name, email) con vencimiento de 7 dias. El
  *       frontend lo guarda y lo envia en `Authorization: bearer <token>`.
  *     tags: [Auth]
  *     requestBody:
@@ -138,7 +147,7 @@ Cuando un usuario inicia sesion debemos crear de alguna forma la sesion
  *                   properties:
  *                     auth_token:
  *                       type: string
- *                       description: JWT de sesion firmado (sin expiracion)
+ *                       description: JWT de sesion firmado (vence en 7 dias)
  *             example:
  *               ok: true
  *               message: You have logged in successfully
@@ -190,7 +199,14 @@ Cuando un usuario inicia sesion debemos crear de alguna forma la sesion
  *       503:
  *         $ref: '#/components/responses/ServiceUnavailable503'
  */
-auth_router.post('/login', login)
+auth_router.post(
+    '/login',
+    validateBody([
+        { name: 'email', required: true, type: 'string', maxLength: 254 },
+        { name: 'password', required: true, type: 'string', maxLength: 128 }
+    ]),
+    login
+)
 
 /**
  * @openapi

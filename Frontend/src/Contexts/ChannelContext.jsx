@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useEffect } from "react"
+import React, { createContext, useContext } from "react"
 import { Outlet, useParams } from "react-router"
-import useRequest from "../hooks/useRequest"
-import { getAllChannels } from "../services/channelService"
+import useChannels from '../hooks/useChannels'
 
 /*
 Este contexto guarda a nivel de ruta los canales del workspace
@@ -20,44 +19,14 @@ export function ChannelContextProvider() {
 
     const { workspace_id, channel_id } = useParams()
 
-    const {
-        loading: channels_loading,
-        response: channels_response,
-        error: channels_error,
-        sendRequest: sendChannelsRequest
-    } = useRequest()
-
-    function reloadChannels() {
-        sendChannelsRequest(
-            () => getAllChannels(workspace_id)
-        )
-    }
-
-    useEffect(
-        () => {
-            sendChannelsRequest(
-                () => getAllChannels(workspace_id)
-            )
-        },
-        [workspace_id]
-    )
-
-    const channels = channels_response?.data?.channels || []
-    const selected_channel = channels.find(
-        channel => channel._id === channel_id
-    ) || null
+    const channels_state = useChannels(workspace_id, channel_id)
 
     return (
         <ChannelContext.Provider
             value={
                 {
                     channel_id,
-                    channels,
-                    selected_channel,
-                    channels_loading,
-                    channels_response,
-                    channels_error,
-                    reloadChannels
+                    ...channels_state
                 }
             }
         >

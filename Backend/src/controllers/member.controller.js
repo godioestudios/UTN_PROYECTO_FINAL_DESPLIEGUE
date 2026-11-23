@@ -44,10 +44,11 @@ export async function createWorkspaceMember (request, response){
 export async function removeWorkspaceMember (request, response) {
     const { member_id } = request.params
 
-    //El servicio valida que la membresia exista en el workspace y que no sea owner
+    //El servicio valida el rol de quien elimina y protege owner/admin segun corresponda
     const member_deleted = await member_services.removeWorkspaceMember(
         request.workspace._id,
-        member_id
+        member_id,
+        request.membership.rol
     )
 
     return response.status(200).send({

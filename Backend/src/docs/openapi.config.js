@@ -37,7 +37,7 @@ const openapiDefinition = {
             '`{ ok: false, status: 500, message: "Internal server error" }`. ' +
             'Si MongoDB no esta disponible se responde 503 con `{ message: "No se pudo conectar a la base de datos" }`.\n\n' +
             '**Autenticacion**: JWT Bearer en el header `Authorization: bearer <token>`. ' +
-            'El token se obtiene de `POST /api/auth/login` y no expira.'
+            'El token se obtiene de `POST /api/auth/login` y vence en 7 días.'
     },
 
     servers: [
@@ -140,7 +140,7 @@ const openapiDefinition = {
                     rol: {
                         type: 'string',
                         enum: ['user', 'admin', 'owner'],
-                        description: 'owner: control total; admin: puede actualizar el workspace; user: solo lectura'
+                        description: 'owner: control total; admin: gestiona workspace, canales y usuarios; user: consulta y envia mensajes'
                     },
                     fecha_creacion: { type: 'string', format: 'date-time' },
                     activo: { type: 'boolean' },

@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useEffect } from "react"
+import React, { createContext, useContext } from "react"
 import { Outlet, useParams } from "react-router"
-import useRequest from "../hooks/useRequest"
-import { getWorkspaceById } from "../services/workspaceService"
+import useWorkspace from '../hooks/useWorkspace'
 
 /*
 Este contexto guarda a nivel de ruta los datos del workspace
@@ -17,37 +16,14 @@ export function WorkspaceProvider() {
 
     const { workspace_id } = useParams()
 
-    const {
-        loading: workspace_loading,
-        response: workspace_response,
-        error: workspace_error,
-        sendRequest: sendWorkspaceRequest
-    } = useRequest()
-
-    function reloadWorkspace() {
-        sendWorkspaceRequest(
-            () => getWorkspaceById(workspace_id)
-        )
-    }
-
-    useEffect(
-        () => {
-            sendWorkspaceRequest(
-                () => getWorkspaceById(workspace_id)
-            )
-        },
-        [workspace_id]
-    )
+    const workspace_state = useWorkspace(workspace_id)
 
     return (
         <WorkspaceContext.Provider
             value={
                 {
                     workspace_id,
-                    workspace_loading,
-                    workspace_response,
-                    workspace_error,
-                    reloadWorkspace
+                    ...workspace_state
                 }
             }
         >

@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useEffect } from "react"
+import React, { createContext, useContext } from "react"
 import { Outlet, useParams } from "react-router"
-import useRequest from "../hooks/useRequest"
-import { getWorkspaceMembers } from "../services/memberService"
+import useMembers from '../hooks/useMembers'
 
 /*
 Este contexto guarda a nivel de ruta las membresias del workspace
@@ -17,36 +16,13 @@ export function MemberProvider() {
 
     const { workspace_id } = useParams()
 
-    const {
-        loading: members_loading,
-        response: members_response,
-        error: members_error,
-        sendRequest: sendMembersRequest
-    } = useRequest()
-
-    function reloadMembers() {
-        sendMembersRequest(
-            () => getWorkspaceMembers(workspace_id)
-        )
-    }
-
-    useEffect(
-        () => {
-            sendMembersRequest(
-                () => getWorkspaceMembers(workspace_id)
-            )
-        },
-        [workspace_id]
-    )
+    const members_state = useMembers(workspace_id)
 
     return (
         <MemberContext.Provider
             value={
                 {
-                    members_loading,
-                    members_response,
-                    members_error,
-                    reloadMembers
+                    ...members_state
                 }
             }
         >

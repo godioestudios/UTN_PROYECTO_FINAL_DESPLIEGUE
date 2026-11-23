@@ -124,7 +124,8 @@ member_router.get(
  *     summary: Elimina un miembro del workspace
  *     description: |
  *       Elimina la membresia indicada del workspace. Requiere rol `owner` o
- *       `admin`. No se puede eliminar a un miembro con rol `owner`.
+ *       `admin`. No se puede eliminar a un miembro con rol `owner`, ni un
+ *       `admin` puede eliminar a otro `admin`.
  *     tags: [Workspaces]
  *     security:
  *       - bearerAuth: []

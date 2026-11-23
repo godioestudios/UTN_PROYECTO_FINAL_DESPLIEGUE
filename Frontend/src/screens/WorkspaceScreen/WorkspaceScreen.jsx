@@ -6,11 +6,13 @@ import { useChannelContext } from '../../Contexts/ChannelContext'
 import { getCurrentUser } from '../../services/authService'
 import { deleteChannel } from '../../services/channelService'
 import { removeWorkspaceMember } from '../../services/memberService'
+import { deleteWorkspace } from '../../services/workspaceService'
 import { getMemberColor, getInitial } from '../../utils/avatarColor'
 import Alert from '../../Components/Alert/Alert'
 import ChannelFormModal from '../../Components/ChannelFormModal/ChannelFormModal'
 import MemberInviteModal from '../../Components/MemberInviteModal/MemberInviteModal'
 import ChannelMessages from '../../Components/ChannelMessages/ChannelMessages'
+import WorkspaceFormModal from '../../Components/WorkspaceFormModal/WorkspaceFormModal'
 import './WorkspaceScreen.css'
 
 /*
@@ -34,13 +36,15 @@ function WorkspaceScreen() {
 
   const [channel_modal, setChannelModal] = useState(null)
   const [member_modal_open, setMemberModalOpen] = useState(false)
+  const [workspace_modal_open, setWorkspaceModalOpen] = useState(false)
   const [action_error, setActionError] = useState(null)
 
   const {
     workspace_id,
     workspace_loading,
     workspace_response,
-    workspace_error
+    workspace_error,
+    reloadWorkspace
   } = useWorkspaceContext()
 
   const {
@@ -70,6 +74,7 @@ function WorkspaceScreen() {
     ? ['owner', 'admin'].includes(current_membership.member_rol)
     : false
   const can_assign_admin = current_membership?.member_rol === 'owner'
+  const can_delete_workspace = current_membership?.member_rol === 'owner'
 
   async function handleDeleteChannel() {
     if (!selected_channel) return
@@ -93,6 +98,19 @@ function WorkspaceScreen() {
       setActionError(null)
       await removeWorkspaceMember(workspace_id, member.member_id)
       reloadMembers()
+    }
+    catch (error) {
+      setActionError(error.message)
+    }
+  }
+
+  async function handleDeleteWorkspace() {
+    if (!window.confirm(`¿Eliminar el espacio de trabajo ${workspace.nombre}? Esta acción no se puede deshacer.`)) return
+
+    try {
+      setActionError(null)
+      await deleteWorkspace(workspace_id)
+      navigate('/home')
     }
     catch (error) {
       setActionError(error.message)
@@ -206,7 +224,10 @@ function WorkspaceScreen() {
                   </span>
                   <span className='workspace-member__name'>{member.member_nombre}</span>
                   <span className='workspace-member__role'>{member.member_rol}</span>
-                  {can_manage && member.member_rol !== 'owner' && (
+                  {can_manage
+                    && member.member_rol !== 'owner'
+                    && !(current_membership?.member_rol === 'admin' && member.member_rol === 'admin')
+                    && (
                     <button
                       type='button'
                       className='workspace-member__remove'
@@ -258,6 +279,26 @@ function WorkspaceScreen() {
               </button>
             </div>
           )}
+          {!selected_channel && can_manage && (
+            <div className='workspace-main__actions'>
+              <button
+                type='button'
+                className='workspace-main__action'
+                onClick={() => setWorkspaceModalOpen(true)}
+              >
+                Editar espacio
+              </button>
+              {can_delete_workspace && (
+                <button
+                  type='button'
+                  className='workspace-main__action workspace-main__action--danger'
+                  onClick={handleDeleteWorkspace}
+                >
+                  Eliminar espacio
+                </button>
+              )}
+            </div>
+          )}
         </header>
 
         {action_error && (
@@ -300,6 +341,14 @@ function WorkspaceScreen() {
           can_assign_admin={can_assign_admin}
           onClose={() => setMemberModalOpen(false)}
           onSaved={reloadMembers}
+        />
+      )}
+
+      {workspace_modal_open && (
+        <WorkspaceFormModal
+          workspace={workspace}
+          onClose={() => setWorkspaceModalOpen(false)}
+          onSaved={reloadWorkspace}
         />
       )}
     </div>

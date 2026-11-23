@@ -10,6 +10,7 @@ import member_router from './member.router.js'
 import channel_router from './channels.router.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
+import { validateBody } from '../middlewares/validation.middleware.js'
 
 const workspace_router = express.Router()
 
@@ -201,7 +202,15 @@ workspace_router.get('/', authMiddleware, getAllWorkspaces)
  *       503:
  *         $ref: '#/components/responses/ServiceUnavailable503'
  */
-workspace_router.post('/', authMiddleware, createWorkspace)
+workspace_router.post(
+    '/',
+    authMiddleware,
+    validateBody([
+        { name: 'name', required: true, type: 'string', maxLength: 30 },
+        { name: 'description', type: 'string', maxLength: 200 }
+    ]),
+    createWorkspace
+)
 
 /**
  * @openapi
@@ -552,6 +561,10 @@ workspace_router.put(
     '/:workspace_id',
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
+    validateBody([
+        { name: 'name', required: true, type: 'string', maxLength: 30 },
+        { name: 'description', required: true, type: 'string', maxLength: 200 }
+    ]),
     updateWorkspaceById
 )
 

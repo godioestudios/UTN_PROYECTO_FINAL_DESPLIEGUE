@@ -231,10 +231,10 @@ export async function acceptWorkspaceInvitationForUser(invitation_token, user) {
 DELETE MEMBER (lógica del endpoint DELETE /api/workspaces/:workspace_id/members/:member_id)
 1. valida el id del miembro
 2. busca la membresia dentro del workspace
-3. evita eliminar al owner del workspace
+3. evita eliminar al owner del workspace y que un admin elimine a otro admin
 4. elimina la membresia
 */
-export async function removeWorkspaceMember(workspace_id, member_id) {
+export async function removeWorkspaceMember(workspace_id, member_id, caller_role) {
     if (!mongoose.isValidObjectId(member_id)) {
         throw new ServerError('member_id invalido', 400)
     }
@@ -247,6 +247,10 @@ export async function removeWorkspaceMember(workspace_id, member_id) {
 
     if (membership.rol === 'owner') {
         throw new ServerError('No se puede eliminar al owner del espacio de trabajo', 403)
+    }
+
+    if (caller_role === 'admin' && membership.rol === 'admin') {
+        throw new ServerError('Un admin no puede eliminar a otro admin', 403)
     }
 
     return await member_repository.deleteById(membership._id)

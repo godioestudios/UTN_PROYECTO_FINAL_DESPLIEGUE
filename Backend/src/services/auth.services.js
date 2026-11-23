@@ -221,7 +221,11 @@ export async function loginUser(email, password, invitation_token) {
             name: user.nombre,
             email: user.email
         },
-        ENVIRONMENT.JWT_SECRET_KEY //Firmamos con esto
+        ENVIRONMENT.JWT_SECRET_KEY,
+        {
+            // La sesión también debe vencer, no solo los tokens de email.
+            expiresIn: '7d'
+        }
     )
 
     return auth_token

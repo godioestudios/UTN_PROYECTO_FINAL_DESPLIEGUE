@@ -13,7 +13,7 @@ Funcionalidades cubiertas actualmente:
 
 - **Autenticación y cuenta de usuario**
   - Registro de usuarios con contraseña encriptada (bcrypt).
-  - Inicio de sesión basado en **JWT** (JsonWebTokens firmados con HS256).
+  - Inicio de sesión basado en **JWT** (JsonWebTokens firmados con HS256 y vencimiento de 7 días).
   - Verificación de email por token (link enviado por mail con Nodemailer).
   - Reenvío del mail de verificación.
   - Restablecimiento de contraseña (olvidé mi contraseña → token → nueva contraseña).
@@ -26,7 +26,7 @@ Funcionalidades cubiertas actualmente:
   - Eliminación de workspace y sus membresías (restringido a `owner`).
   - Invitación de miembros por email, con membresía pendiente (`invitacion_aceptada: false`), token JWT de 7 días y mail con link de aceptación.
   - Aceptación pública de invitaciones por token.
-  - Eliminación de miembros (restringido a `owner` y `admin`; no se puede eliminar a un `owner`).
+  - Eliminación de miembros (restringido a `owner` y `admin`; un admin no puede eliminar a otro admin ni a un owner).
 - **Endpoints de usuarios** (consulta de usuarios registrados).
 
 Funcionalidades **planificadas / en desarrollo** (no implementadas aún):
@@ -132,7 +132,7 @@ Leyenda de middlewares: 🌐 = globales (cors, json, mongo, errorHandler) · �
 | Método | Ruta | Middlewares (además de los globales) | Descripción |
 |---|---|---|---|
 | `POST` | `/api/auth/register` | 🌐 | Registra un nuevo usuario. Valida email y datos, encripta la contraseña con bcrypt y envía un mail de verificación con un token JWT de 7 días. Responde `201`. |
-| `POST` | `/api/auth/login` | 🌐 | Inicia sesión. Valida email + contraseña y devuelve un `auth_token` (JWT firmado) para usar en el header `Authorization: Bearer <token>` del resto de la API. Responde `200` con `data.auth_token`. |
+| `POST` | `/api/auth/login` | 🌐 | Inicia sesión. Valida email + contraseña y devuelve un `auth_token` (JWT firmado con vencimiento de 7 días) para usar en el header `Authorization: Bearer <token>` del resto de la API. Responde `200` con `data.auth_token`. |
 | `GET` | `/api/auth/verify-email` | 🌐 | Verifica el email de un usuario. Recibe `?verification_token=...` por querystring (viene del link del mail que apunta al frontend) y marca la cuenta como verificada. |
 | `GET` | `/api/auth/verify-email/:email/resend` | 🌐 | Reenvía el mail de verificación. Recibe el email por path param; regenera el token y reenvía el mail. Responde siempre con mensaje genérico (no revela si la cuenta existe). |
 | `POST` | `/api/auth/forgot-password` | 🌐 | Paso 1 del restablecimiento de contraseña. Recibe `email` en el body y envía un mail con un link (al frontend) que contiene un `reset_token`. Respuesta genérica por seguridad. |
@@ -208,4 +208,10 @@ npm run descifrar-log:db
 npm run descifrar-log:db -- 6afefc33b537f02fe3a25ee7
 ```
 
-Variables de entorno requeridas en `.env` (ver `src/config/environment.config.js`): `MONGO_DB_URI`, `MONGO_DB_NAME`, `JWT_SECRET_KEY`, `GMAIL_USER`, `GMAIL_PASSWORD`, `URL_BACKEND`, `URL_FRONTEND`, `PORT` (y opcionalmente las de MySQL).
+Copiá `.env.example` como `.env` y completá sus valores. Las variables requeridas (ver `src/config/environment.config.js`) son: `MONGO_DB_URI`, `MONGO_DB_NAME`, `JWT_SECRET_KEY`, `GMAIL_USER`, `GMAIL_PASSWORD`, `URL_BACKEND`, `URL_FRONTEND`, `PORT` y `LOGGER_PRIVATE_KEY` (además de las opcionales de MySQL).
+
+### Despliegue
+
+El proyecto incluye `vercel.json` para Vercel. Configurá las variables de entorno listadas arriba en el proveedor y asegurate de que `URL_FRONTEND` apunte al frontend desplegado para que los links de verificación funcionen.
+
+**URL pública del backend:** pendiente de completar al publicar el proyecto.
