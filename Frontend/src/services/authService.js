@@ -4,7 +4,35 @@ Interaccion con la API
 
 const API_URL = import.meta.env.VITE_APP_URL_BACKEND
 
-export async function login (email, password){
+/* Lee el payload de un JWT sin verificar la firma */
+export function decodeJwtPayload(token) {
+    try {
+        const payload_base64 = token.split('.')[1]
+        const normalized = payload_base64.replace(/-/g, '+').replace(/_/g, '/')
+        const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4)
+        return JSON.parse(atob(padded))
+    }
+    catch (error) {
+        return null
+    }
+}
+
+/* Lee el payload del JWT guardado en localStorage sin verificar la firma */
+export function getCurrentUser() {
+    const auth_token = localStorage.getItem('auth_token')
+    if (!auth_token) return null
+
+    const payload = decodeJwtPayload(auth_token)
+    if (!payload) return null
+
+    return {
+        id: payload.id,
+        name: payload.name,
+        email: payload.email
+    }
+}
+
+export async function login (email, password, invitation_token){
     const response_http = await fetch(
         API_URL + '/api/auth/login',
         {
@@ -14,7 +42,8 @@ export async function login (email, password){
             },
             body: JSON.stringify({
                 email: email,
-                password: password
+                password: password,
+                invitation_token: invitation_token
             })
         }
     )
@@ -32,7 +61,7 @@ JSON.stringify sirve para transformar un Objeto de JS en un JSON
 */
 
 
-export async function register(username, email, password) {
+export async function register(username, email, password, invitation_token) {
     const response_http = await fetch(
         API_URL + '/api/auth/register',
         {
@@ -43,7 +72,8 @@ export async function register(username, email, password) {
             body: JSON.stringify({
                 username: username,
                 email: email,
-                password: password
+                password: password,
+                invitation_token: invitation_token
             })
         }
     )

@@ -16,10 +16,10 @@ El body puede ser de distintos tipos de dato:
 
 export async function register(request, response) {
 
-    const { username, email, password } = request.body
+    const { username, email, password, invitation_token } = request.body
 
     //Toda la logica de negocio vive en la capa de servicios
-    await auth_services.registerUser(username, email, password)
+    await auth_services.registerUser(username, email, password, invitation_token)
 
     return response.status(201).send({
         ok: true,
@@ -39,10 +39,10 @@ Los JWT son objetos de JS (JSON) pasados a string (HS256) con una firma
 */
 
 export async function login(request, response) {
-    const { email, password } = request.body;
+    const { email, password, invitation_token } = request.body;
 
-    //El servicio valida, compara la password y crea el token de acceso
-    const auth_token = await auth_services.loginUser(email, password)
+    //El servicio valida, acepta la invitacion si vino y crea el token de acceso
+    const auth_token = await auth_services.loginUser(email, password, invitation_token)
 
     return response.status(200).send({
         ok: true,

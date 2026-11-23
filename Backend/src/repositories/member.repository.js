@@ -50,24 +50,32 @@ class MemberRepository {
     async getAllWorkspaceByUserId (user_id){
         //Traer todas las membresias de un usuario
         const result = await Member
-        .find({fk_id_usuario: user_id})
+        .find({fk_id_usuario: user_id, invitacion_aceptada: true})
         .select('rol fecha_creacion fk_id_espacio_trabajo')
         .populate(
             'fk_id_espacio_trabajo',
             'nombre fecha_creacion'
         )
 
-        return result.map(
-            membership => {
-                return {
-                    member_id: membership._id,
-                    member_rol: membership.rol,
-                    workspace_id: membership.fk_id_espacio_trabajo._id,
-                    workspace_nombre: membership.fk_id_espacio_trabajo.nombre,
-                    workspace_fecha_creacion: membership.fk_id_espacio_trabajo.fecha_creacion
-                }
+        return result.flatMap(membership => {
+            const workspace = membership.fk_id_espacio_trabajo
+
+            if (!workspace) {
+                console.warn(
+                    '[MemberRepository] Membresia sin workspace asociado:',
+                    membership._id
+                )
+                return []
             }
-        )
+
+            return [{
+                member_id: membership._id,
+                member_rol: membership.rol,
+                workspace_id: workspace._id,
+                workspace_nombre: workspace.nombre,
+                workspace_fecha_creacion: workspace.fecha_creacion
+            }]
+        })
     }
 
     /*
@@ -81,18 +89,27 @@ class MemberRepository {
     //Traer todos miembros de un espacio de trabajo
     async getAllMembershipsByWorkspaceId(workspace_id){
         const result = await Member
-        .find({fk_id_espacio_trabajo: workspace_id})
+        .find({fk_id_espacio_trabajo: workspace_id, invitacion_aceptada: true})
         .populate('fk_id_usuario', 'nombre')
 
-        return result.map(
-            membership => {
-                return {
-                    member_id: membership._id,
-                    member_nombre: membership.fk_id_usuario.nombre,
-                    member_rol: membership.rol
-                }
+        return result.flatMap(membership => {
+            const user = membership.fk_id_usuario
+
+            if (!user) {
+                console.warn(
+                    '[MemberRepository] Membresia sin usuario asociado:',
+                    membership._id
+                )
+                return []
             }
-        )
+
+            return [{
+                member_id: membership._id,
+                member_user_id: user._id,
+                member_nombre: user.nombre,
+                member_rol: membership.rol
+            }]
+        })
     }
 
     async getMembershipByUserAndWorkspace (user_id, workspace_id){

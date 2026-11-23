@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react'
 import { Link } from 'react-router'
 import useForm from '../../hooks/useForm'
-import { login } from '../../services/authService'
+import { login, decodeJwtPayload } from '../../services/authService'
 import useRequest from '../../hooks/useRequest'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import TextField from '../../Components/Form/TextField'
 import FormButton from '../../Components/Form/FormButton'
 import Alert from '../../Components/Alert/Alert'
@@ -15,7 +15,11 @@ Desarrollar la implementacion del formulario de registro y la consulta a la API 
 
 function LoginScreen() {
 
-    const initial_state = {email: '', password: ''}
+    const [searchParams] = useSearchParams()
+    const invitation_token = searchParams.get('invitation_token')
+    const invitation = invitation_token ? decodeJwtPayload(invitation_token) : null
+
+    const initial_state = {email: invitation?.email || '', password: ''}
     const {formState, handleChangeInput} = useForm(initial_state)
     const {loading, response, error, sendRequest} = useRequest()
 
@@ -25,9 +29,8 @@ function LoginScreen() {
     async function handleSubmit (event){
         event.preventDefault()
         sendRequest(
-            () => login(formState.email, formState.password)
+            () => login(formState.email, formState.password, invitation_token)
         )
-        console.log('Usuario intenta iniciar sesion', formState)
     }
 
     /*
@@ -41,7 +44,7 @@ function LoginScreen() {
         () => {
             if(response && response.data){
                 localStorage.setItem('auth_token', response.data.auth_token)
-                navigate('/')
+                navigate(invitation ? `/workspace/${invitation.workspace_id}` : '/')
             }
         },
         [response]

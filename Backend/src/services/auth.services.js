@@ -9,6 +9,7 @@ y delega toda esta logica acá.
 import ENVIRONMENT from "../config/environment.config.js"
 import mailer_transporter from "../config/mailer.config.js"
 import user_repository from "../repositories/user.repository.js"
+import * as member_services from "./member.services.js"
 import { compareHash, generateHash } from "../utils/bcrypt.util.js"
 import ServerError from "../utils/error.util.js"
 import { verificationEmailTemplate, resetPasswordEmailTemplate } from "../utils/email-templates.js"
@@ -96,11 +97,12 @@ async function sendPasswordResetEmailTo(email) {
 REGISTER (lógica del endpoint POST /api/auth/register)
 1. valida los datos
 2. valida que el email no este usado
-3. encripta la password
-4. crea el usuario
-5. envia el mail de verificacion
+3. si viene un token de invitacion, lo valida y exige que el email coincida
+4. encripta la password
+5. crea el usuario (verificado si vino con invitacion)
+6. si vino con invitacion, crea la membresia; sino envia el mail de verificacion
 */
-export async function registerUser(username, email, password) {
+export async function registerUser(username, email, password, invitation_token) {
     if (!username || !email || !password) {
         throw new ServerError(
             "Email, password and username is required",
@@ -120,14 +122,39 @@ export async function registerUser(username, email, password) {
     }
 
     /* 
+    Si el registro viene desde una invitacion, el clic en el mail ya prueba
+    que el usuario es dueño de ese email, asi que validamos el token y
+    exigimos que el email coincida.
+    */
+    let invitation_payload = null
+    if (invitation_token) {
+        invitation_payload = await member_services.validateWorkspaceInvitationToken(invitation_token)
+
+        if (String(invitation_payload.email).toLowerCase() !== String(email).toLowerCase()) {
+            throw new ServerError('El email no coincide con la invitacion', 400)
+        }
+    }
+
+    /* 
     Encriptamos la password para que en DB se guarde un dato irreversible 
     Viendo el dato irreversible es IMPROBABLE que se sepa el dato original
     */
     const password_hash = await generateHash(password)
 
-    await user_repository.create(username, email, password_hash)
+    const user_created = await user_repository.create(
+        username,
+        email,
+        password_hash,
+        Boolean(invitation_payload)
+    )
 
-    await sendVerificationEmailTo(email)
+    if (invitation_payload) {
+        //El usuario ya queda verificado por el clic en el mail de invitacion
+        await member_services.acceptWorkspaceInvitationForUser(invitation_token, user_created)
+    }
+    else {
+        await sendVerificationEmailTo(email)
+    }
 }
 
 /* 
@@ -138,7 +165,7 @@ LOGIN (lógica del endpoint POST /api/auth/login)
 4. valida que el email este verificado
 5. crea el token de acceso (sesion) y lo devuelve al controller
 */
-export async function loginUser(email, password) {
+export async function loginUser(email, password, invitation_token) {
     if (
         !email
         || !password
@@ -176,6 +203,14 @@ export async function loginUser(email, password) {
             'Email no verificado',
             403
         )
+    }
+
+    /*
+    Si el login viene desde una invitacion, la aceptamos antes de devolver
+    la sesion. El helper vuelve a exigir email verificado y coincidente.
+    */
+    if (invitation_token) {
+        await member_services.acceptWorkspaceInvitationForUser(invitation_token, user)
     }
 
     /* Crear un token firmado de sesion */

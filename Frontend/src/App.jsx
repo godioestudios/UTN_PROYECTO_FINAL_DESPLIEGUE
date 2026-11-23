@@ -10,8 +10,9 @@ import ResetPasswordScreen from './screens/ResetPasswordScreen/ResetPasswordScre
 import CreateWorkspaceScreen from './screens/CreateWorkspaceScreen/CreateWorkspaceScreen'
 import WorkspaceScreen from './screens/WorkspaceScreen/WorkspaceScreen'
 import { WorkspaceProvider } from './Contexts/WorkspaceContext'
+import { MemberProvider } from './Contexts/MemberContext'
+import { ChannelContextProvider } from './Contexts/ChannelContext'
 import AuthMiddleware from './Middlewares/AuthMiddleware'
-import { ChannelContext, ChannelContextProvider } from './Contexts/ChannelContext'
 
 const App = () => {
   return (
@@ -34,9 +35,11 @@ const App = () => {
             <WorkspaceProvider/>
           }
         >
-          <Route path='/workspace/:workspace_id' element={<WorkspaceScreen/>}/>
           <Route element={<ChannelContextProvider/>}>
-            <Route path='/workspace/:workspace_id/:channel_id' element={<WorkspaceScreen/>}/>
+            <Route element={<MemberProvider/>}>
+              <Route path='/workspace/:workspace_id' element={<WorkspaceScreen/>}/>
+              <Route path='/workspace/:workspace_id/:channel_id' element={<WorkspaceScreen/>}/>
+            </Route>
           </Route>
         </Route>
 

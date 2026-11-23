@@ -12,6 +12,7 @@ import ENVIRONMENT from "../config/environment.config.js"
 import mailer_transporter from "../config/mailer.config.js"
 import member_repository from "../repositories/member.repository.js"
 import user_repository from "../repositories/user.repository.js"
+import workspace_repository from "../repositories/workspace.repository.js"
 import ServerError from "../utils/error.util.js"
 import { workspaceInvitationEmailTemplate } from "../utils/email-templates.js"
 
@@ -75,10 +76,11 @@ export async function createWorkspaceMember(email, workspace_id, rol, caller_rol
 INVITE MEMBER (lógica del endpoint POST /api/workspaces/:workspace_id/members/invite)
 1. valida el email y el rol (admin o user)
 2. valida que quien invita pueda asignar ese rol (sino 403)
-3. valida que exista un usuario con ese email
-4. valida que el usuario no sea ya miembro del workspace
-5. crea la membresia con invitacion_aceptada en false
-6. genera un token con expiracion y envia el mail con el link de aceptacion
+3. si el usuario ya es miembro aceptado del workspace, rechaza (409)
+4. genera un token con expiracion y envia el mail:
+   - sin cuenta -> el link abre el registro del frontend
+   - con cuenta -> el link abre el login del frontend
+No se crea la membresia todavia: se crea recien cuando el invitado se registra o acepta.
 */
 export async function inviteWorkspaceMember(
     email,
@@ -105,28 +107,24 @@ export async function inviteWorkspaceMember(
     }
 
     const user_found = await user_repository.getByEmail(email)
-    if (!user_found) {
-        throw new ServerError("El usuario no existe", 404)
+
+    //Si ya tiene una membresia aceptada en este workspace no se vuelve a invitar
+    if (user_found) {
+        const existing_membership = await member_repository.getMembershipByUserAndWorkspace(user_found._id, workspace_id)
+        if (existing_membership && existing_membership.invitacion_aceptada) {
+            throw new ServerError("El usuario ya es miembro de este espacio de trabajo", 409)
+        }
     }
 
-    //Si ya tiene membresia en este workspace no se vuelve a invitar
-    const existing_membership = await member_repository.getMembershipByUserAndWorkspace(user_found._id, workspace_id)
-    if (existing_membership) {
-        throw new ServerError("El usuario ya es miembro de este espacio de trabajo", 409)
+    if (!ENVIRONMENT.URL_FRONTEND) {
+        throw new ServerError('URL_FRONTEND no esta configurada', 500)
     }
-
-    const member_created = await member_repository.create(
-        user_found._id,
-        workspace_id,
-        rol,
-        false
-    )
 
     const invitation_token = jwt.sign(
         {
-            member_id: member_created._id,
-            workspace_id: workspace_id,
             email: email,
+            workspace_id: workspace_id,
+            rol: rol,
             purpose: 'workspace_invite'
         },
         ENVIRONMENT.JWT_SECRET_KEY,
@@ -135,40 +133,30 @@ export async function inviteWorkspaceMember(
         }
     )
 
+    const frontend_path = (user_found && user_found.email_verificado) ? '/login' : '/register'
     const invitation_url =
-        ENVIRONMENT.URL_BACKEND
-        + '/api/workspaces/'
-        + workspace_id
-        + '/members/accept-invite/'
+        ENVIRONMENT.URL_FRONTEND
+        + frontend_path
+        + '?invitation_token='
         + invitation_token
 
-    try {
-        await mailer_transporter.sendMail(
-            {
-                to: email,
-                from: ENVIRONMENT.GMAIL_USER,
-                subject: `Invitacion a ${workspace_name}`,
-                html: workspaceInvitationEmailTemplate(invitation_url, workspace_name)
-            }
-        )
-    }
-    catch (error) {
-        //Si el mail no se pudo enviar, eliminamos la membresia para permitir reintentar
-        await member_repository.deleteById(member_created._id)
-        throw error
-    }
+    await mailer_transporter.sendMail(
+        {
+            to: email,
+            from: ENVIRONMENT.GMAIL_USER,
+            subject: `Invitacion a ${workspace_name}`,
+            html: workspaceInvitationEmailTemplate(invitation_url, workspace_name)
+        }
+    )
 
-    return member_created
+    return { email, rol }
 }
 
 /*
-ACCEPT INVITATION (lógica del endpoint GET /api/workspaces/:workspace_id/members/accept-invite/:invitation_token)
-1. valida que llegue el token
-2. decodifica/valida el JWT (aca el vencimiento hace su trabajo)
-3. valida que sea un token de invitacion y que corresponda al workspace
-4. busca la membresia y la marca como aceptada
+Valida un token de invitacion y devuelve su payload.
+No requiere que el usuario exista (sirve tambien para el registro).
 */
-export async function acceptWorkspaceInvitation(workspace_id, invitation_token) {
+export async function validateWorkspaceInvitationToken(invitation_token) {
     if (!invitation_token || typeof invitation_token !== 'string') {
         throw new ServerError('Token de invitacion requerido', 400)
     }
@@ -188,29 +176,55 @@ export async function acceptWorkspaceInvitation(workspace_id, invitation_token) 
         throw new ServerError('El token de invitacion es invalido', 400)
     }
 
-    if (String(token_payload.workspace_id) !== String(workspace_id)) {
-        throw new ServerError('El token no corresponde a este espacio de trabajo', 400)
-    }
-
-    if (!mongoose.isValidObjectId(token_payload.member_id)) {
+    if (!INVITABLE_ROLES.includes(token_payload.rol)) {
         throw new ServerError('El token de invitacion es invalido', 400)
     }
 
-    const membership = await member_repository.getMembershipByIdAndWorkspace(
-        token_payload.member_id,
-        workspace_id
+    const workspace_found = await workspace_repository.getById(token_payload.workspace_id)
+    if (!workspace_found) {
+        throw new ServerError('Workspace no encontrado', 404)
+    }
+
+    return token_payload
+}
+
+/*
+ACCEPT INVITATION (para un usuario ya registrado/autenticado)
+1. valida el token de invitacion
+2. exige que el email del usuario este verificado
+3. exige que el email del usuario coincida con el de la invitacion
+4. crea la membresia o, si ya existia pendiente, la marca como aceptada
+*/
+export async function acceptWorkspaceInvitationForUser(invitation_token, user) {
+    const token_payload = await validateWorkspaceInvitationToken(invitation_token)
+
+    if (!user.email_verificado) {
+        throw new ServerError('Email no verificado', 403)
+    }
+
+    if (String(token_payload.email).toLowerCase() !== String(user.email).toLowerCase()) {
+        throw new ServerError('El email no coincide con la invitacion', 403)
+    }
+
+    const existing_membership = await member_repository.getMembershipByUserAndWorkspace(
+        user._id,
+        token_payload.workspace_id
     )
 
-    if (!membership) {
-        throw new ServerError('Invitacion no encontrada', 404)
+    //Si ya era miembro aceptado, respondemos de forma idempotente
+    if (existing_membership) {
+        if (existing_membership.invitacion_aceptada) {
+            return existing_membership
+        }
+        return await member_repository.markInvitationAccepted(existing_membership._id)
     }
 
-    //Si ya fue aceptada, respondemos de forma idempotente
-    if (membership.invitacion_aceptada) {
-        return membership
-    }
-
-    return await member_repository.markInvitationAccepted(membership._id)
+    return await member_repository.create(
+        user._id,
+        token_payload.workspace_id,
+        token_payload.rol,
+        true
+    )
 }
 
 /*

@@ -1,0 +1,143 @@
+/*
+  Mensajes del canal + composer, dentro del area principal del workspace.
+*/
+
+.channel-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.channel-messages__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.channel-messages__hint {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.channel-messages__empty {
+  margin: auto;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.channel-messages__empty h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.channel-message {
+  display: flex;
+  gap: 10px;
+}
+
+.channel-message__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.channel-message__body {
+  min-width: 0;
+}
+
+.channel-message__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.channel-message__author {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.channel-message__time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.channel-message__content {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.channel-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 24px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.channel-composer__input {
+  flex: 1;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+
+.channel-composer__input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.channel-composer__button {
+  height: 44px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background-color: var(--brand);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.channel-composer__button:hover:not(:disabled) {
+  background-color: var(--brand-dark);
+}
+
+.channel-composer__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .channel-messages__list {
+    padding: 16px;
+  }
+
+  .channel-composer {
+    padding: 10px 16px 16px;
+  }
+}

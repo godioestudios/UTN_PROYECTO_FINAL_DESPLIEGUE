@@ -175,7 +175,8 @@ export function resetPasswordEmailTemplate(reset_password_url) {
 
 /*
 Email de invitacion a un espacio de trabajo.
-El link apunta al BACKEND para aceptar la invitacion y contiene el token por path param.
+El link apunta al FRONTEND (/register si el email no tiene cuenta, /login si ya la tiene)
+y contiene el token de invitacion por querystring.
 */
 export function workspaceInvitationEmailTemplate(invitation_url, workspace_name) {
     return `

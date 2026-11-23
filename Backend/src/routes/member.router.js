@@ -3,8 +3,7 @@ import {
     getWorkspaceMembers,
     createWorkspaceMember,
     removeWorkspaceMember,
-    inviteWorkspaceMember,
-    acceptWorkspaceInvitation
+    inviteWorkspaceMember
 } from '../controllers/member.controller.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
@@ -264,9 +263,10 @@ member_router.delete(
  *   post:
  *     summary: Invita a un usuario a un workspace
  *     description: |
- *       Verifica que el usuario exista y que no tenga ya una membresia en el
- *       workspace, crea la membresia con `invitacion_aceptada: false` y envia
- *       un mail con un token de invitacion que vence en 7 dias. Requiere rol
+ *       Envia un mail con un token de invitacion que vence en 7 dias. Si el
+ *       email todavia no tiene cuenta, el link lleva al registro del frontend;
+ *       si ya tiene cuenta, lleva al login. La membresia NO se crea al invitar:
+ *       se crea recien cuando el invitado se registra o acepta. Requiere rol
  *       `owner` o `admin`. El rol invitado solo puede ser `admin` o `user`;
  *       si se omite, se usa `user`.
  *     tags: [Workspaces]
@@ -301,7 +301,7 @@ member_router.delete(
  *                 description: Rol con el que se crea la membresia
  *     responses:
  *       201:
- *         description: Membresia creada y mail de invitacion enviado
+ *         description: Mail de invitacion enviado (la membresia se crea al aceptar)
  *         content:
  *           application/json:
  *             schema:
@@ -313,21 +313,19 @@ member_router.delete(
  *                 data:
  *                   type: object
  *                   properties:
- *                     member_invited:
- *                       $ref: '#/components/schemas/Membership'
+ *                     invitation:
+ *                       type: object
+ *                       properties:
+ *                         email: { type: 'string' }
+ *                         rol: { type: 'string' }
  *             example:
  *               ok: true
  *               message: Invitacion enviada correctamente
  *               status: 201
  *               data:
- *                 member_invited:
- *                   _id: 6aabb333190ff6061955c003
- *                   fk_id_usuario: 6aabff9a190ff6061955c889
- *                   fk_id_espacio_trabajo: 6aabb222190ff6061955c002
+ *                 invitation:
+ *                   email: pepe@mail.com
  *                   rol: user
- *                   fecha_creacion: '2026-09-17T14:56:26.249Z'
- *                   activo: true
- *                   invitacion_aceptada: false
  *       400:
  *         description: Header invalido, email faltante o rol no permitido
  *         content:
@@ -415,100 +413,6 @@ member_router.post(
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
     inviteWorkspaceMember
-)
-
-/**
- * @openapi
- * /api/workspaces/{workspace_id}/members/accept-invite/{invitation_token}:
- *   get:
- *     summary: Acepta una invitacion a un workspace (publico)
- *     description: |
- *       Valida el token de invitacion recibido por mail y marca la membresia
- *       como aceptada (`invitacion_aceptada: true`). No requiere autenticacion.
- *       El token vence a los 7 dias. Si la invitacion ya fue aceptada, responde
- *       200 de forma idempotente.
- *     tags: [Workspaces]
- *     security: []
- *     parameters:
- *       - in: path
- *         name: workspace_id
- *         required: true
- *         schema:
- *           type: string
- *         description: ObjectId del workspace en MongoDB
- *         example: 6aabb222190ff6061955c002
- *       - in: path
- *         name: invitation_token
- *         required: true
- *         schema:
- *           type: string
- *         description: JWT de invitacion enviado por mail
- *     responses:
- *       200:
- *         description: Invitacion aceptada (o ya aceptada previamente)
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 ok: { type: 'boolean' }
- *                 message: { type: 'string' }
- *                 status: { type: 'integer' }
- *                 data:
- *                   type: object
- *                   properties:
- *                     member_accepted:
- *                       $ref: '#/components/schemas/Membership'
- *             example:
- *               ok: true
- *               message: Invitacion aceptada correctamente
- *               status: 200
- *               data:
- *                 member_accepted:
- *                   _id: 6aabb333190ff6061955c003
- *                   fk_id_usuario: 6aabff9a190ff6061955c889
- *                   fk_id_espacio_trabajo: 6aabb222190ff6061955c002
- *                   rol: user
- *                   fecha_creacion: '2026-09-17T14:56:26.249Z'
- *                   activo: true
- *                   invitacion_aceptada: true
- *       400:
- *         description: Token faltante, invalido, expirado o de otro workspace
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
- *             examples:
- *               token_invalido:
- *                 summary: Token invalido o expirado
- *                 value:
- *                   ok: false
- *                   status: 400
- *                   message: El token de invitacion es invalido o expiro
- *               token_otro_workspace:
- *                 summary: El token no corresponde al workspace del path
- *                 value:
- *                   ok: false
- *                   status: 400
- *                   message: El token no corresponde a este espacio de trabajo
- *       404:
- *         description: No existe una membresia asociada al token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
- *             example:
- *               ok: false
- *               status: 404
- *               message: Invitacion no encontrada
- *       500:
- *         $ref: '#/components/responses/ServerError500'
- *       503:
- *         $ref: '#/components/responses/ServiceUnavailable503'
- */
-member_router.get(
-    '/accept-invite/:invitation_token',
-    acceptWorkspaceInvitation
 )
 
 member_router.post(

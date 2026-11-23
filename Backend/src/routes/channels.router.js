@@ -6,6 +6,10 @@ import {
     updateChannelById,
     deleteChannelById
 } from '../controllers/channel.controller.js'
+import {
+    getChannelMessages,
+    createChannelMessage
+} from '../controllers/channelMessage.controller.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
 import channelMiddleware from '../middlewares/channel.middleware.js'
@@ -175,6 +179,83 @@ channel_router.delete(
     workspaceMiddleware(['owner', 'admin']),
     channelMiddleware(),
     deleteChannelById
+)
+
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels/{channel_id}/messages:
+ *   get:
+ *     summary: Lista los mensajes del canal
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: channel_id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Mensajes del canal ordenados por fecha
+ *       403:
+ *         description: El usuario no pertenece al workspace
+ *       404:
+ *         description: Workspace o canal no encontrado
+ */
+channel_router.get(
+    '/:channel_id/messages',
+    authMiddleware,
+    workspaceMiddleware([]),
+    channelMiddleware(),
+    getChannelMessages
+)
+
+/**
+ * @openapi
+ * /api/workspaces/{workspace_id}/channels/{channel_id}/messages:
+ *   post:
+ *     summary: Envia un mensaje al canal
+ *     tags: [Channels]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspace_id
+ *         required: true
+ *         schema: { type: string }
+ *       - in: path
+ *         name: channel_id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [contenido]
+ *             properties:
+ *               contenido: { type: string, maxLength: 4000 }
+ *     responses:
+ *       201:
+ *         description: Mensaje enviado
+ *       400:
+ *         description: Contenido vacio o demasiado largo
+ *       403:
+ *         description: El usuario no pertenece al workspace
+ *       404:
+ *         description: Workspace o canal no encontrado
+ */
+channel_router.post(
+    '/:channel_id/messages',
+    authMiddleware,
+    workspaceMiddleware([]),
+    channelMiddleware(),
+    createChannelMessage
 )
 
 export default channel_router

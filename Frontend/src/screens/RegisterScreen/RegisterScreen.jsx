@@ -1,23 +1,37 @@
-import React from 'react'
-import { Link } from 'react-router'
+import React, { useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import useForm from '../../hooks/useForm'
 import useRequest from '../../hooks/useRequest'
-import { register } from '../../services/authService'
+import { register, decodeJwtPayload } from '../../services/authService'
 import TextField from '../../Components/Form/TextField'
 import FormButton from '../../Components/Form/FormButton'
 import Alert from '../../Components/Alert/Alert'
 
 function RegisterScreen() {
-  const initial_state = { name: '', email: '', password: '' }
+  const [searchParams] = useSearchParams()
+  const invitation_token = searchParams.get('invitation_token')
+  const invitation = invitation_token ? decodeJwtPayload(invitation_token) : null
+
+  const initial_state = { name: '', email: invitation?.email || '', password: '' }
   const { formState, handleChangeInput } = useForm(initial_state)
   const { loading, response, error, sendRequest } = useRequest()
+  const navigate = useNavigate()
+
+  useEffect(
+    () => {
+      if (response && invitation_token) {
+        const timeout = setTimeout(() => navigate(`/workspace/${invitation.workspace_id}`), 2500)
+        return () => clearTimeout(timeout)
+      }
+    },
+    [response]
+  )
 
   async function handleSubmit(event) {
     event.preventDefault()
     sendRequest(
-      () => register(formState.name, formState.email, formState.password)
+      () => register(formState.name, formState.email, formState.password, invitation_token)
     )
-    console.log('Usuario intenta registrarse', formState)
   }
 
   return (
@@ -48,6 +62,7 @@ function RegisterScreen() {
             value={formState.email}
             onChange={handleChangeInput}
             autoComplete='email'
+            readOnly={Boolean(invitation_token)}
           />
           <TextField
             name='password'
@@ -71,8 +86,11 @@ function RegisterScreen() {
             !loading
             &&
             <Alert type='success'>
-              Registro exitoso, revisa tu correo electronico para verificar la
-              cuenta
+              {
+                invitation_token
+                  ? 'Cuenta creada y email verificado. Te redirigimos a iniciar sesión...'
+                  : 'Registro exitoso, revisa tu correo electronico para verificar la cuenta'
+              }
             </Alert>
           }
         </form>

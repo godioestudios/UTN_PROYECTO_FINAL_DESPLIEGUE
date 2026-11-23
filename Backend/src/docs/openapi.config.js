@@ -165,6 +165,32 @@ const openapiDefinition = {
                 required: ['_id', 'nombre', 'fk_id_espacio_trabajo', 'fecha_creacion']
             },
 
+            ChannelMessage: {
+                type: 'object',
+                description: 'Documento de mensaje dentro de un canal',
+                properties: {
+                    _id: { type: 'string', description: 'Id del mensaje' },
+                    fk_id_canal: { type: 'string', description: 'Id del canal' },
+                    fk_id_usuario: { type: 'string', description: 'Id del autor' },
+                    contenido: { type: 'string', maxLength: 4000, example: 'Hola equipo!' },
+                    fecha_creacion: { type: 'string', format: 'date-time' }
+                },
+                required: ['_id', 'fk_id_canal', 'fk_id_usuario', 'contenido', 'fecha_creacion']
+            },
+
+            ChannelMessageListItem: {
+                type: 'object',
+                description: 'Mensaje proyectado con el nombre del autor',
+                properties: {
+                    message_id: { type: 'string' },
+                    message_contenido: { type: 'string' },
+                    message_fecha_creacion: { type: 'string', format: 'date-time' },
+                    message_autor_id: { type: 'string' },
+                    message_autor_nombre: { type: 'string' }
+                },
+                required: ['message_id', 'message_contenido', 'message_fecha_creacion', 'message_autor_id', 'message_autor_nombre']
+            },
+
             /* ---------- Formatos proyectados por los repositories ---------- */
             WorkspaceListItem: {
                 type: 'object',
@@ -186,13 +212,14 @@ const openapiDefinition = {
 
             MemberListItem: {
                 type: 'object',
-                description: 'Membresia proyectada (id, nombre y rol del miembro)',
+                description: 'Membresia proyectada (id de membresia, id de usuario, nombre y rol)',
                 properties: {
                     member_id: { type: 'string' },
+                    member_user_id: { type: 'string', description: 'Id del usuario miembro' },
                     member_nombre: { type: 'string' },
                     member_rol: { type: 'string', enum: ['user', 'admin', 'owner'] }
                 },
-                required: ['member_id', 'member_nombre', 'member_rol']
+                required: ['member_id', 'member_user_id', 'member_nombre', 'member_rol']
             }
         },
 

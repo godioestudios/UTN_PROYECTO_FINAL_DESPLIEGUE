@@ -63,8 +63,8 @@ DELETE WORKSPACE (lógica del endpoint DELETE /api/workspace/:workspace_id)
 2. elimina todas las membresias asociadas a ese workspace
 */
 export async function deleteWorkspaceWithMemberships(workspace_id) {
-    await workspace_repository.deleteById(workspace_id)
     await member_repository.deleteAllMembershipsByWorkspaceId(workspace_id)
+    await workspace_repository.deleteById(workspace_id)
 }
 
 /*

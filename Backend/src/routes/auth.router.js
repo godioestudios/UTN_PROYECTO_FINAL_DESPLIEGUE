@@ -38,6 +38,12 @@ Validacion del email del usuario
  *                 type: string
  *                 example: pepe123
  *                 description: Contrasena en texto plano (se guarda como hash bcrypt)
+ *               invitation_token:
+ *                 type: string
+ *                 description: |
+ *                   Opcional. Token de invitacion a un workspace. Si viene, el
+ *                   email debe coincidir con el de la invitacion, la cuenta queda
+ *                   verificada y se crea la membresia aceptada.
  *     responses:
  *       201:
  *         description: Usuario registrado y mail de verificacion enviado
@@ -111,6 +117,11 @@ Cuando un usuario inicia sesion debemos crear de alguna forma la sesion
  *               password:
  *                 type: string
  *                 example: pepe123
+ *               invitation_token:
+ *                 type: string
+ *                 description: |
+ *                   Opcional. Token de invitacion a un workspace. Si viene, al
+ *                   iniciar sesion se acepta la invitacion y se crea la membresia.
  *     responses:
  *       200:
  *         description: Login exitoso. Devuelve el token de sesion en `data.auth_token`

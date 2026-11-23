@@ -8,8 +8,13 @@ import User from "../models/user.model.js"
 
 class UserRepository {
 
-    async create(nombre, email, password) {
-        await User.create({ nombre: nombre, email: email, password: password })
+    async create(nombre, email, password, email_verificado = false) {
+        return await User.create({
+            nombre: nombre,
+            email: email,
+            password: password,
+            email_verificado: email_verificado
+        })
     }
 
     /* 

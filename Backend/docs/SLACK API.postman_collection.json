@@ -386,38 +386,6 @@
             }
           },
           "response": []
-        },
-        {
-          "name": "Aceptar invitacion",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{URL_API}}/api/workspaces/:workspace_id/members/accept-invite/:invitation_token",
-              "host": [
-                "{{URL_API}}"
-              ],
-              "path": [
-                "api",
-                "workspaces",
-                ":workspace_id",
-                "members",
-                "accept-invite",
-                ":invitation_token"
-              ],
-              "variable": [
-                {
-                  "key": "workspace_id",
-                  "value": "6ab2729b3784a8b4ecb9936e"
-                },
-                {
-                  "key": "invitation_token",
-                  "value": "token_recibido_por_mail"
-                }
-              ]
-            }
-          },
-          "response": []
         }
       ]
     },

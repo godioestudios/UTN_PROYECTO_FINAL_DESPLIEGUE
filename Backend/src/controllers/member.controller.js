@@ -63,9 +63,8 @@ export async function removeWorkspaceMember (request, response) {
 export async function inviteWorkspaceMember (request, response) {
     const { email, rol } = request.body
 
-    //El servicio valida el rol, que el usuario exista y que no sea ya miembro,
-    //luego crea la membresia pendiente y envia el mail de invitacion
-    const member_invited = await member_services.inviteWorkspaceMember(
+    //El servicio valida el rol y los permisos, y envia el mail de invitacion
+    const invitation = await member_services.inviteWorkspaceMember(
         email,
         rol,
         request.workspace._id,
@@ -78,26 +77,7 @@ export async function inviteWorkspaceMember (request, response) {
         message: "Invitacion enviada correctamente",
         status: 201,
         data: {
-            member_invited
-        }
-    })
-}
-
-export async function acceptWorkspaceInvitation (request, response) {
-    const { workspace_id, invitation_token } = request.params
-
-    //El servicio valida el token y marca la membresia como aceptada
-    const member_accepted = await member_services.acceptWorkspaceInvitation(
-        workspace_id,
-        invitation_token
-    )
-
-    return response.status(200).send({
-        ok: true,
-        message: "Invitacion aceptada correctamente",
-        status: 200,
-        data: {
-            member_accepted
+            invitation
         }
     })
 }
