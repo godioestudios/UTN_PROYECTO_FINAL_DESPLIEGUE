@@ -11,8 +11,9 @@ async function connectMongoDB() {
 
     if (!connectionPromise) {
         connectionPromise = mongoose.connect(
-            `${ENVIRONMENT.MONGO_DB_URI}/${ENVIRONMENT.MONGO_DB_NAME}`,
+            ENVIRONMENT.MONGO_DB_URI,
             {
+                dbName: ENVIRONMENT.MONGO_DB_NAME,
                 serverSelectionTimeoutMS: 10000
             }
         ).catch(error => {

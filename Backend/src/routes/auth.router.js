@@ -37,8 +37,9 @@ Validacion del email del usuario
  *                 description: Debe cumplir el formato de email y ser unico
  *               password:
  *                 type: string
- *                 example: pepe123
- *                 description: Contrasena en texto plano (se guarda como hash bcrypt)
+ *                 minLength: 8
+ *                 example: pepe1234
+ *                 description: Contrasena en texto plano de al menos 8 caracteres (se guarda como hash bcrypt)
  *               invitation_token:
  *                 type: string
  *                 description: |
@@ -92,7 +93,7 @@ auth_router.post(
     validateBody([
         { name: 'username', required: true, type: 'string', maxLength: 100 },
         { name: 'email', required: true, type: 'string', maxLength: 254 },
-        { name: 'password', required: true, type: 'string', maxLength: 128 }
+        { name: 'password', required: true, type: 'string', minLength: 8, maxLength: 128 }
     ]),
     register
 )
@@ -418,8 +419,9 @@ auth_router.post('/forgot-password', forgotPassword)
  *                 description: JWT recibido por mail (query `reset_token` del link del frontend)
  *               password:
  *                 type: string
+ *                 minLength: 8
  *                 example: nuevaPassword123
- *                 description: Nueva contrasena en texto plano (se guarda como hash bcrypt)
+ *                 description: Nueva contrasena en texto plano de al menos 8 caracteres (se guarda como hash bcrypt)
  *     responses:
  *       200:
  *         description: Contrasena restablecida
@@ -487,6 +489,13 @@ auth_router.post('/forgot-password', forgotPassword)
  *       503:
  *         $ref: '#/components/responses/ServiceUnavailable503'
  */
-auth_router.post('/reset-password', resetPassword)
+auth_router.post(
+    '/reset-password',
+    validateBody([
+        { name: 'reset_token', required: true, type: 'string' },
+        { name: 'password', required: true, type: 'string', minLength: 8, maxLength: 128 }
+    ]),
+    resetPassword
+)
 
 export default auth_router

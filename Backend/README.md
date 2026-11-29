@@ -23,15 +23,13 @@ Funcionalidades cubiertas actualmente:
   - Obtención de un workspace por id.
   - Listado de miembros (membresías) de un workspace.
   - Actualización de nombre/descripción (restringido a `owner` y `admin`).
-  - Eliminación de workspace y sus membresías (restringido a `owner`).
-  - Invitación de miembros por email, con membresía pendiente (`invitacion_aceptada: false`), token JWT de 7 días y mail con link de aceptación.
-  - Aceptación pública de invitaciones por token.
+  - Eliminación de workspace, sus canales, mensajes y membresías (restringido a `owner`).
+  - Invitación de miembros por email mediante token JWT de 7 días (el invitado se une al registrarse o iniciar sesión con ese `invitation_token`).
   - Eliminación de miembros (restringido a `owner` y `admin`; un admin no puede eliminar a otro admin ni a un owner).
-- **Endpoints de usuarios** (consulta de usuarios registrados).
-
-Funcionalidades **planificadas / en desarrollo** (no implementadas aún):
-
-- Módulo de **canales y mensajes** (existen modelos `channel`, `channelMessage` y `directMessage`, y un router de channels con un endpoint de prueba que **no está montado** en la app).
+- **Gestión de canales y mensajes**
+  - Listado, creación, detalle, edición y eliminación de canales dentro de un workspace.
+  - Lectura y envío de mensajes dentro de un canal.
+- **Endpoints de usuarios** (consulta protegida por JWT, sin exponer hashes de contraseña).
 
 ### Stack tecnológico
 
@@ -138,12 +136,12 @@ Leyenda de middlewares: 🌐 = globales (cors, json, mongo, errorHandler) · �
 | `POST` | `/api/auth/forgot-password` | 🌐 | Paso 1 del restablecimiento de contraseña. Recibe `email` en el body y envía un mail con un link (al frontend) que contiene un `reset_token`. Respuesta genérica por seguridad. |
 | `POST` | `/api/auth/reset-password` | 🌐 | Paso 2 del restablecimiento. Recibe `reset_token` y `password` en el body; valida el token, busca al usuario y guarda la nueva contraseña encriptada. |
 
-### 4.2 `/api/users` — Usuarios (públicos, sin authMiddleware)
+### 4.2 `/api/users` — Usuarios (protegidos con `authMiddleware`)
 
 | Método | Ruta | Middlewares (además de los globales) | Descripción |
 |---|---|---|---|
-| `GET` | `/api/users` | 🌐 | Devuelve la lista de todos los usuarios registrados (`data.users`). |
-| `GET` | `/api/users/:user_id` | 🌐 | Devuelve los datos de un usuario por su id (`data.user`). Si no existe responde `404 "User not found"`. |
+| `GET` | `/api/users` | 🔐 | Devuelve la lista de usuarios registrados sin el campo `password` (`data.users`). |
+| `GET` | `/api/users/:user_id` | 🔐 | Devuelve los datos de un usuario por su id sin el campo `password` (`data.user`). Si no existe responde `404 "User not found"`. |
 
 ### 4.3 `/api/workspaces` — Espacios de trabajo (protegidos)
 
@@ -153,22 +151,18 @@ Leyenda de middlewares: 🌐 = globales (cors, json, mongo, errorHandler) · �
 | `POST` | `/api/workspaces` | 🔐 | Crea un nuevo workspace con `name` y `description` del body, y genera automáticamente la membresía con rol `owner` para el usuario autenticado. Responde `201`. |
 | `GET` | `/api/workspaces/:workspace_id` | 🔐 🏢(`[]` = cualquier miembro) | Devuelve los datos del workspace indicado. Solo accesible para miembros del workspace. |
 | `GET` | `/api/workspaces/:workspace_id/members` | 🔐 🏢(`[]` = cualquier miembro) | Devuelve la lista de miembros (membresías) del workspace. |
-| `DELETE` | `/api/workspaces/:workspace_id/members/:member_id` | 🔐 🏢(`['owner','admin']`) | Elimina una membresía del workspace. No permite eliminar a un `owner`. |
-| `POST` | `/api/workspaces/:workspace_id/members/invite` | 🔐 🏢(`['owner','admin']`) | Invita por email. Body `{ email, rol? }`; `rol` debe ser `admin` o `user` (default `user`). Valida que el usuario exista y no tenga membresía, crea `invitacion_aceptada: false` y envía mail con token de 7 días. Responde `201`. |
-| `GET` | `/api/workspaces/:workspace_id/members/accept-invite/:invitation_token` | 🌐 (público) | Valida el token de invitación (JWT de 7 días) y marca la membresía como aceptada. Es idempotente si ya fue aceptada. |
-| `PUT` | `/api/workspaces/:workspace_id` | 🔐 🏢(`['owner','admin']`) | Actualiza `name` y/o `description` del workspace. Solo `owner` o `admin`. |
-| `DELETE` | `/api/workspaces/:workspace_id` | 🔐 🏢(`['owner']`) | Elimina el workspace y todas sus membresías asociadas. Solo `owner`. |
+| `POST` | `/api/workspaces/:workspace_id/members` | 🔐 🏢(`['admin','owner']`) | Agrega directamente a un usuario existente por `email` y `rol`. |
+| `DELETE` | `/api/workspaces/:workspace_id/members/:member_id` | 🔐 🏢(`['owner','admin']`) | Elimina una membresía del workspace. No permite eliminar a un `owner` ni que un `admin` elimine a otro `admin`. |
+| `POST` | `/api/workspaces/:workspace_id/members/invite` | 🔐 🏢(`['owner','admin']`) | Invita por email. Body `{ email, rol? }`; `rol` debe ser `admin` o `user` (default `user`). Envía un mail con token JWT de 7 días hacia `/register` o `/login` según corresponda. Responde `201`. |
+| `PUT` | `/api/workspaces/:workspace_id` | 🔐 🏢(`['owner','admin']`) | Actualiza `name` y `description` del workspace. Solo `owner` o `admin`. |
+| `DELETE` | `/api/workspaces/:workspace_id` | 🔐 🏢(`['owner']`) | Elimina el workspace, sus canales, mensajes y membresías asociadas. Solo `owner`. |
 | `GET` | `/api/workspaces/:workspace_id/channels` | 🔐 🏢(`[]` = cualquier miembro) | Lista los canales pertenecientes al workspace. |
 | `POST` | `/api/workspaces/:workspace_id/channels` | 🔐 🏢(`['owner','admin']`) | Crea un canal con `name` requerido y `description` opcional. Rechaza nombres duplicados dentro del mismo workspace. |
 | `GET` | `/api/workspaces/:workspace_id/channels/:channel_id` | 🔐 🏢(`[]`) | Obtiene un canal si pertenece al workspace indicado. |
-| `PUT` | `/api/workspaces/:workspace_id/channels/:channel_id` | 🔐 🏢(`['owner','admin']`) | Actualiza `name` y `description` de un canal perteneciente al workspace. |
-| `DELETE` | `/api/workspaces/:workspace_id/channels/:channel_id` | 🔐 🏢(`['owner','admin']`) | Elimina un canal si pertenece al workspace indicado. |
-
-> El token de invitación que viaja en el path de `accept-invite` se redacta en los logs (`:invitation_token`), para no guardar invitaciones válidas en `RequestLog`.
-
-### 4.4 Endpoints planificados (aún no implementados)
-
-- Módulo de mensajes de canal (`channelMessage`).
+| `PUT` | `/api/workspaces/:workspace_id/channels/:channel_id` | 🔐 🏢(`['owner','admin']`) | Actualiza `name` y/o `description` de un canal perteneciente al workspace. |
+| `DELETE` | `/api/workspaces/:workspace_id/channels/:channel_id` | 🔐 🏢(`['owner','admin']`) | Elimina un canal y sus mensajes si pertenece al workspace indicado. |
+| `GET` | `/api/workspaces/:workspace_id/channels/:channel_id/messages` | 🔐 🏢(`[]`) | Lista los mensajes del canal ordenados por fecha de creación. |
+| `POST` | `/api/workspaces/:workspace_id/channels/:channel_id/messages` | 🔐 🏢(`[]`) | Envía un mensaje (`contenido`) al canal. |
 
 ---
 

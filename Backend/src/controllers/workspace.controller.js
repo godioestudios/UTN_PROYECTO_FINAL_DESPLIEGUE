@@ -26,7 +26,6 @@ export async function getAllWorkspaces (request, response) {
 
 export async function createWorkspace (request, response) {
     //Quien carancho quiere hacer esta operacion ?????
-    console.log('[CREATE WORKSPACE]', request.user)
     const {name, description} = request.body
 
     //El servicio valida los datos, crea el workspace y la membresia owner

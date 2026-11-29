@@ -63,14 +63,18 @@ app.use(
 )
 
 
-app.listen(
-    PORT,
-    () => {
-        console.log(
-            `El servidor se esta escuchando correctamente en http://localhost:${PORT}`
-        )
-    }
-)
+if (!process.env.VERCEL) {
+    app.listen(
+        PORT,
+        () => {
+            console.log(
+                `El servidor se esta escuchando correctamente en http://localhost:${PORT}`
+            )
+        }
+    )
+}
+
+export default app
 
 /* 
 - Documentacion con swagger UI (Hecho)

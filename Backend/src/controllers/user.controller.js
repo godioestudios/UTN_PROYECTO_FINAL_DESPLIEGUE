@@ -1,3 +1,4 @@
+import mongoose from "mongoose"
 import user_repository from "../repositories/user.repository.js"
 import ServerError from "../utils/error.util.js"
 
@@ -16,6 +17,11 @@ export async function getUsers(request, response) {
 
 export async function getUserById(request, response) {
     const user_id = request.params.user_id
+
+    if (!mongoose.isValidObjectId(user_id)) {
+        throw new ServerError("user_id invalido", 400)
+    }
+
     const user = await user_repository.getById(user_id)
 
     if (!user) {

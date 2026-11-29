@@ -178,6 +178,19 @@ Email de invitacion a un espacio de trabajo.
 El link apunta al FRONTEND (/register si el email no tiene cuenta, /login si ya la tiene)
 y contiene el token de invitacion por querystring.
 */
+function escapeHtml(value) {
+    return String(value).replace(
+        /[&<>"']/g,
+        caracter => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[caracter]
+    )
+}
+
 export function workspaceInvitationEmailTemplate(invitation_url, workspace_name) {
     return `
         <!DOCTYPE html>
@@ -207,7 +220,7 @@ export function workspaceInvitationEmailTemplate(invitation_url, workspace_name)
                                         </h1>
                                         <p style="margin: 0 0 24px 0; font-size: 15px; color: #454245; line-height: 1.6; text-align: center;">
                                             Fuiste invitado a formar parte de
-                                            <strong>${workspace_name}</strong>.
+                                            <strong>${escapeHtml(workspace_name)}</strong>.
                                             Hacé click en el botón de abajo para aceptar la invitación.
                                         </p>
 

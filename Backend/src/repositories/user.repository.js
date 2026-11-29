@@ -2,8 +2,6 @@
 Un repository es donde manejamos la comunicacion con nuestros datos (Generalmente la DB)
 */
 
-import { pool } from "../config/mysql.config.js"
-import UserDTO from "../dto/user.dto.js"
 import User from "../models/user.model.js"
 
 class UserRepository {
@@ -61,7 +59,7 @@ class UserRepository {
  
     //MONGO DB
     async get() {
-        const result = await User.find()
+        const result = await User.find().select('-password')
         return result
     }
 
@@ -92,15 +90,16 @@ class UserRepository {
             }, 
             activo: true
         })
+        .select('-password')
         .limit(5)
 
-        return user
+        return result
     }
 
     
     //MongoDB
    async getById (user_id){
-        const result = await User.findById(user_id)
+        const result = await User.findById(user_id).select('-password')
     
         return result
     }
@@ -144,7 +143,7 @@ class UserRepository {
     async  getByEmail (email){
     
         //Te devuelve null (si no encuentra) o un objeto con el resultado
-        const result = await User.findOne({email: email})
+        const result = await User.findOne({email: String(email).trim().toLowerCase()})
         return result
     } 
 

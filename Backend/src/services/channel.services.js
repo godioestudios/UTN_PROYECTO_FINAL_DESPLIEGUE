@@ -1,5 +1,6 @@
 import mongoose from "mongoose"
 import channel_repository from "../repositories/channel.repository.js"
+import channel_message_repository from "../repositories/channelMessage.repository.js"
 import ServerError from "../utils/error.util.js"
 
 export async function getChannelsByWorkspaceId(workspace_id) {
@@ -7,12 +8,8 @@ export async function getChannelsByWorkspaceId(workspace_id) {
 }
 
 export async function createChannel(name, description, workspace_id) {
-    if (!name || !name.trim()) {
+    if (!name || typeof name !== 'string' || !name.trim()) {
         throw new ServerError("name es un campo requerido", 400)
-    }
-
-    if (!description) {
-        throw new ServerError("description es un campo requerido", 400)
     }
 
     if (name.trim().length > 80) {
@@ -96,6 +93,8 @@ export async function deleteChannel(workspace_id, channel_id) {
     if (!channel) {
         throw new ServerError("Canal no encontrado en este espacio de trabajo", 404)
     }
+
+    await channel_message_repository.deleteAllByChannelId(channel_id)
 
     return channel
 }

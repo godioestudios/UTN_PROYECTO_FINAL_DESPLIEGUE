@@ -64,6 +64,10 @@ class ChannelRepository {
             fk_id_espacio_trabajo: workspace_id
         })
     }
+
+    async deleteAllByWorkspaceId(workspace_id) {
+        return await Channel.deleteMany({ fk_id_espacio_trabajo: workspace_id })
+    }
 }
 const channel_repository = new ChannelRepository()
 export default channel_repository

@@ -103,17 +103,18 @@ REGISTER (lógica del endpoint POST /api/auth/register)
 6. si vino con invitacion, crea la membresia; sino envia el mail de verificacion
 */
 export async function registerUser(username, email, password, invitation_token) {
-    if (!username || !email || !password) {
+    if (!username || !username.trim() || !email || !password) {
         throw new ServerError(
             "Email, password and username is required",
             400
         )
     }
 
-    validateEmail(email)
+    const normalized_email = email.trim().toLowerCase()
+    validateEmail(normalized_email)
 
     //Validar si el mail ya esta registrado
-    const user_already_exist = await user_repository.getByEmail(email)
+    const user_already_exist = await user_repository.getByEmail(normalized_email)
     if (user_already_exist) {
         throw new ServerError(
             'Email is already used',
@@ -130,7 +131,7 @@ export async function registerUser(username, email, password, invitation_token) 
     if (invitation_token) {
         invitation_payload = await member_services.validateWorkspaceInvitationToken(invitation_token)
 
-        if (String(invitation_payload.email).toLowerCase() !== String(email).toLowerCase()) {
+        if (String(invitation_payload.email).toLowerCase() !== normalized_email) {
             throw new ServerError('El email no coincide con la invitacion', 400)
         }
     }
@@ -142,8 +143,8 @@ export async function registerUser(username, email, password, invitation_token) 
     const password_hash = await generateHash(password)
 
     const user_created = await user_repository.create(
-        username,
-        email,
+        username.trim(),
+        normalized_email,
         password_hash,
         Boolean(invitation_payload)
     )
@@ -153,7 +154,7 @@ export async function registerUser(username, email, password, invitation_token) 
         await member_services.acceptWorkspaceInvitationForUser(invitation_token, user_created)
     }
     else {
-        await sendVerificationEmailTo(email)
+        await sendVerificationEmailTo(normalized_email)
     }
 }
 
@@ -178,9 +179,10 @@ export async function loginUser(email, password, invitation_token) {
         );
     }
 
-    validateEmail(email)
+    const normalized_email = email.trim().toLowerCase()
+    validateEmail(normalized_email)
 
-    const user = await user_repository.getByEmail(email)
+    const user = await user_repository.getByEmail(normalized_email)
 
     if (!user) {
         throw new ServerError(
@@ -196,6 +198,13 @@ export async function loginUser(email, password, invitation_token) {
             "Invalid email or password",
             401
         );
+    }
+
+    if (!user.activo) {
+        throw new ServerError(
+            'Usuario esta desactivado de la plataforma, contactate con soporte si consideras que esto es un error',
+            403
+        )
     }
 
     if (!user.email_verificado) {
@@ -289,9 +298,13 @@ RESEND VERIFICATION EMAIL (lógica del endpoint GET /api/auth/verify-email/:emai
     desactivado o ya verificado, para que nadie pueda "descubrir" que cuentas existen.
 */
 export async function resendVerificationEmail(email) {
-    validateEmail(email)
+    if (!email || typeof email !== 'string') {
+        throw new ServerError('Email is incorrect', 400)
+    }
+    const normalized_email = email.trim().toLowerCase()
+    validateEmail(normalized_email)
 
-    const user_found = await user_repository.getByEmail(email)
+    const user_found = await user_repository.getByEmail(normalized_email)
 
     if (
         user_found
@@ -299,7 +312,7 @@ export async function resendVerificationEmail(email) {
         && !user_found.email_verificado
     ) {
         //Re-creamos el token de verificacion y reenviamos el mail
-        await sendVerificationEmailTo(email)
+        await sendVerificationEmailTo(normalized_email)
     }
 }
 
@@ -312,13 +325,17 @@ FORGOT PASSWORD (lógica del endpoint POST /api/auth/forgot-password)
     "descubrir" que cuentas existen.
 */
 export async function forgotPassword(email) {
-    validateEmail(email)
+    if (!email || typeof email !== 'string') {
+        throw new ServerError('Email is incorrect', 400)
+    }
+    const normalized_email = email.trim().toLowerCase()
+    validateEmail(normalized_email)
 
-    const user_found = await user_repository.getByEmail(email)
+    const user_found = await user_repository.getByEmail(normalized_email)
 
     if (user_found && user_found.activo) {
         //Generamos el token de reseteo y enviamos el mail con el link
-        await sendPasswordResetEmailTo(email)
+        await sendPasswordResetEmailTo(normalized_email)
     }
 }
 

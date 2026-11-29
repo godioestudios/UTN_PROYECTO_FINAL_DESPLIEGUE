@@ -7,6 +7,7 @@ import {
 } from '../controllers/member.controller.js'
 import authMiddleware from '../middlewares/auth.middleware.js'
 import workspaceMiddleware from '../middlewares/workspace.middleware.js'
+import { validateBody } from '../middlewares/validation.middleware.js'
 
 const member_router = express.Router({ mergeParams: true })
 
@@ -413,6 +414,10 @@ member_router.post(
     '/invite',
     authMiddleware,
     workspaceMiddleware(['owner', 'admin']),
+    validateBody([
+        { name: 'email', required: true, type: 'string', maxLength: 254 },
+        { name: 'rol', type: 'string', maxLength: 20 }
+    ]),
     inviteWorkspaceMember
 )
 
@@ -420,6 +425,10 @@ member_router.post(
     '/',
     authMiddleware,
     workspaceMiddleware(['admin', 'owner']),
+    validateBody([
+        { name: 'email', required: true, type: 'string', maxLength: 254 },
+        { name: 'rol', required: true, type: 'string', maxLength: 20 }
+    ]),
     createWorkspaceMember
 )
 

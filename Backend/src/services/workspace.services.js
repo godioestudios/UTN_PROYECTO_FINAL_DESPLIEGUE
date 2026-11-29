@@ -8,6 +8,8 @@ y delega toda esta logica acá.
 
 import workspace_repository from "../repositories/workspace.repository.js"
 import member_repository from "../repositories/member.repository.js"
+import channel_repository from "../repositories/channel.repository.js"
+import channel_message_repository from "../repositories/channelMessage.repository.js"
 import ServerError from "../utils/error.util.js"
 
 /*
@@ -39,11 +41,14 @@ CREATE WORKSPACE (lógica del endpoint POST /api/workspace)
 3. crea la membresia 'owner' para el usuario que lo creo
 */
 export async function createWorkspaceWithOwner(name, description, user_id) {
-    if (!name) {
+    if (!name || typeof name !== 'string' || !name.trim()) {
         throw new ServerError("name es un campo requerido", 400)
     }
 
-    const workspace_created = await workspace_repository.createWorkspace(name, description)
+    const workspace_created = await workspace_repository.createWorkspace(
+        name.trim(),
+        typeof description === 'string' ? description.trim() : description
+    )
 
     const owner_membership = await member_repository.create(
         user_id,
@@ -59,10 +64,17 @@ export async function createWorkspaceWithOwner(name, description, user_id) {
 
 /*
 DELETE WORKSPACE (lógica del endpoint DELETE /api/workspace/:workspace_id)
-1. elimina el workspace
-2. elimina todas las membresias asociadas a ese workspace
+1. elimina los mensajes de los canales del workspace
+2. elimina los canales del workspace
+3. elimina todas las membresias asociadas a ese workspace
+4. elimina el workspace
 */
 export async function deleteWorkspaceWithMemberships(workspace_id) {
+    const channels = await channel_repository.getAllChannelsByWorkpaceId(workspace_id)
+    const channel_ids = channels.map(channel => channel._id)
+
+    await channel_message_repository.deleteAllByChannelIds(channel_ids)
+    await channel_repository.deleteAllByWorkspaceId(workspace_id)
     await member_repository.deleteAllMembershipsByWorkspaceId(workspace_id)
     await workspace_repository.deleteById(workspace_id)
 }
@@ -73,12 +85,12 @@ UPDATE WORKSPACE (lógica del endpoint PUT /api/workspace/:workspace_id)
 2. actualiza nombre/descripcion del workspace
 */
 export async function updateWorkspace(workspace_id, name, description) {
-    if (!name || !description) {
+    if (!name || typeof name !== 'string' || !name.trim() || !description || typeof description !== 'string' || !description.trim()) {
         throw new ServerError("name y description son campos requeridos", 400)
     }
 
     return await workspace_repository.updateById(
         workspace_id,
-        { nombre: name, description }
+        { nombre: name.trim(), description: description.trim() }
     )
 }

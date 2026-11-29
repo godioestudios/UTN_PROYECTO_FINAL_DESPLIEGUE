@@ -35,6 +35,7 @@ const INVITABLE_ROLES = ['admin', 'user']
 
 /* El link de invitacion vence a los 7 dias */
 const INVITATION_TOKEN_EXPIRATION = '7d'
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /*
 CREATE MEMBER (lógica del endpoint POST /api/workspaces/:workspace_id/members)
@@ -89,9 +90,11 @@ export async function inviteWorkspaceMember(
     workspace_name,
     caller_role
 ) {
-    if (!email || typeof email !== 'string') {
-        throw new ServerError("email es un campo requerido", 400)
+    if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+        throw new ServerError("email es invalido", 400)
     }
+
+    const normalized_email = email.trim().toLowerCase()
 
     if (!INVITABLE_ROLES.includes(rol)) {
         throw new ServerError("El rol debe ser 'admin' o 'user'", 400)
@@ -106,7 +109,7 @@ export async function inviteWorkspaceMember(
         )
     }
 
-    const user_found = await user_repository.getByEmail(email)
+    const user_found = await user_repository.getByEmail(normalized_email)
 
     //Si ya tiene una membresia aceptada en este workspace no se vuelve a invitar
     if (user_found) {
@@ -122,7 +125,7 @@ export async function inviteWorkspaceMember(
 
     const invitation_token = jwt.sign(
         {
-            email: email,
+            email: normalized_email,
             workspace_id: workspace_id,
             rol: rol,
             purpose: 'workspace_invite'
@@ -133,7 +136,8 @@ export async function inviteWorkspaceMember(
         }
     )
 
-    const frontend_path = (user_found && user_found.email_verificado) ? '/login' : '/register'
+    // Si el usuario ya existe (aunque no este verificado aun), debe ir a /login para no chocar con email duplicado en /register
+    const frontend_path = user_found ? '/login' : '/register'
     const invitation_url =
         ENVIRONMENT.URL_FRONTEND
         + frontend_path
@@ -142,14 +146,14 @@ export async function inviteWorkspaceMember(
 
     await mailer_transporter.sendMail(
         {
-            to: email,
+            to: normalized_email,
             from: ENVIRONMENT.GMAIL_USER,
             subject: `Invitacion a ${workspace_name}`,
             html: workspaceInvitationEmailTemplate(invitation_url, workspace_name)
         }
     )
 
-    return { email, rol }
+    return { email: normalized_email, rol }
 }
 
 /*
@@ -177,6 +181,10 @@ export async function validateWorkspaceInvitationToken(invitation_token) {
     }
 
     if (!INVITABLE_ROLES.includes(token_payload.rol)) {
+        throw new ServerError('El token de invitacion es invalido', 400)
+    }
+
+    if (!mongoose.isValidObjectId(token_payload.workspace_id)) {
         throw new ServerError('El token de invitacion es invalido', 400)
     }
 

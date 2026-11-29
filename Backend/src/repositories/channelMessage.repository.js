@@ -31,6 +31,15 @@ class ChannelMessageRepository {
 
         return result.map(formatMessage)
     }
+
+    async deleteAllByChannelId(channel_id) {
+        return await ChannelMessage.deleteMany({ fk_id_canal: channel_id })
+    }
+
+    async deleteAllByChannelIds(channel_ids) {
+        if (!channel_ids || channel_ids.length === 0) return
+        return await ChannelMessage.deleteMany({ fk_id_canal: { $in: channel_ids } })
+    }
 }
 
 const channel_message_repository = new ChannelMessageRepository()

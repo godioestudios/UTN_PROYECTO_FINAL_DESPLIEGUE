@@ -105,17 +105,16 @@ const openapiDefinition = {
             /* ---------- Modelos de negocio ---------- */
             User: {
                 type: 'object',
-                description: 'Documento de usuario tal como esta guardado en MongoDB',
+                description: 'Documento de usuario (sin el campo password)',
                 properties: {
                     _id: { type: 'string', description: 'Id del usuario (ObjectId de MongoDB)' },
                     nombre: { type: 'string', example: 'maria' },
                     email: { type: 'string', format: 'email', example: 'maria@mail.com' },
-                    password: { type: 'string', description: 'Hash bcrypt de la contrasena (se guarda encriptado)' },
                     fecha_creacion: { type: 'string', format: 'date-time' },
                     activo: { type: 'boolean', description: 'Baja logica del usuario' },
                     email_verificado: { type: 'boolean', description: 'true luego de verificar el email' }
                 },
-                required: ['_id', 'nombre', 'email', 'password', 'fecha_creacion', 'activo', 'email_verificado']
+                required: ['_id', 'nombre', 'email', 'fecha_creacion', 'activo', 'email_verificado']
             },
 
             Workspace: {

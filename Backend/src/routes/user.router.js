@@ -1,5 +1,6 @@
 import express from 'express'
 import { getUserById, getUsers } from '../controllers/user.controller.js'
+import authMiddleware from '../middlewares/auth.middleware.js'
 
 const user_router = express.Router()
 
@@ -9,11 +10,11 @@ const user_router = express.Router()
  *   get:
  *     summary: Lista todos los usuarios
  *     description: |
- *       Devuelve todos los documentos de la coleccion Usuario, tal como estan
- *       guardados en MongoDB (incluye el hash de la contrasena).
- *       NOTA: hoy no esta protegido por autenticacion, cualquier cliente puede
- *       consultar la lista completa.
+ *       Devuelve los documentos de la coleccion Usuario sin el hash de contrasena.
+ *       Requiere autenticacion con JWT Bearer.
  *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: Lista de usuarios
@@ -41,10 +42,13 @@ const user_router = express.Router()
  *                   - _id: 6aabff9a190ff6061955c889
  *                     nombre: maria
  *                     email: maria@mail.com
- *                     password: $2b$10$KIX8wJ0QyQ2wG6G6QoC4u.9mXlS7v1ZxP5X9cGvBqk3N2mR1sT6uK
  *                     fecha_creacion: '2026-09-17T14:56:26.249Z'
  *                     activo: true
  *                     email_verificado: true
+ *       400:
+ *         $ref: '#/components/responses/BadRequest400'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
  *       500:
  *         $ref: '#/components/responses/ServerError500'
  *       503:
@@ -52,6 +56,7 @@ const user_router = express.Router()
  */
 user_router.get(
     '/',
+    authMiddleware,
     getUsers
 )
 
@@ -61,10 +66,11 @@ user_router.get(
  *   get:
  *     summary: Obtiene un usuario por su id
  *     description: |
- *       Busca el usuario por ObjectId de MongoDB y devuelve el documento
- *       completo (incluye el hash de la contrasena). NOTA: hoy no esta
- *       protegido por autenticacion.
+ *       Busca el usuario por ObjectId de MongoDB y devuelve el documento sin el
+ *       hash de contrasena. Requiere autenticacion con JWT Bearer.
  *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: user_id
@@ -98,10 +104,21 @@ user_router.get(
  *                   _id: 6aabff9a190ff6061955c889
  *                   nombre: maria
  *                   email: maria@mail.com
- *                   password: $2b$10$KIX8wJ0QyQ2wG6G6QoC4u.9mXlS7v1ZxP5X9cGvBqk3N2mR1sT6uK
  *                   fecha_creacion: '2026-09-17T14:56:26.249Z'
  *                   activo: true
  *                   email_verificado: true
+ *       400:
+ *         description: Header de auth faltante/malformado o user_id invalido
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               ok: false
+ *               status: 400
+ *               message: user_id invalido
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized401'
  *       404:
  *         description: No existe un usuario con ese id
  *         content:
@@ -113,22 +130,13 @@ user_router.get(
  *               status: 404
  *               message: User not found
  *       500:
- *         description: |
- *           Error inesperado. Si el id no tiene formato de ObjectId de MongoDB,
- *           Mongoose lanza CastError y el middleware responde 500 generico.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
- *             example:
- *               ok: false
- *               status: 500
- *               message: Internal server error
+ *         $ref: '#/components/responses/ServerError500'
  *       503:
  *         $ref: '#/components/responses/ServiceUnavailable503'
  */
 user_router.get(
     '/:user_id',
+    authMiddleware,
     getUserById
 )
 

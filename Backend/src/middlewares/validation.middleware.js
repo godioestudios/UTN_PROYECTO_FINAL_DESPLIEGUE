@@ -20,6 +20,10 @@ export function validateBody(rules) {
                 return next(new ServerError(`${rule.name} debe ser de tipo ${rule.type}`, 400))
             }
 
+            if (rule.minLength && typeof value === 'string' && value.length < rule.minLength) {
+                return next(new ServerError(`${rule.name} debe tener al menos ${rule.minLength} caracteres`, 400))
+            }
+
             if (rule.maxLength && typeof value === 'string' && value.length > rule.maxLength) {
                 return next(new ServerError(`${rule.name} no puede superar los ${rule.maxLength} caracteres`, 400))
             }

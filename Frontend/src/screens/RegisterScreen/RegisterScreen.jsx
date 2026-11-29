@@ -20,7 +20,7 @@ function RegisterScreen() {
   useEffect(
     () => {
       if (response && invitation_token) {
-        const timeout = setTimeout(() => navigate(`/workspace/${invitation.workspace_id}`), 2500)
+        const timeout = setTimeout(() => navigate(`/login?invitation_token=${encodeURIComponent(invitation_token)}`), 2500)
         return () => clearTimeout(timeout)
       }
     },
