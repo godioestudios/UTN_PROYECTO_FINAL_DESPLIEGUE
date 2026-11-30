@@ -38,6 +38,7 @@ function WorkspaceScreen() {
   const [member_modal_open, setMemberModalOpen] = useState(false)
   const [workspace_modal_open, setWorkspaceModalOpen] = useState(false)
   const [action_error, setActionError] = useState(null)
+  const [refresh_counter, setRefreshCounter] = useState(0)
 
   const {
     workspace_id,
@@ -261,22 +262,33 @@ function WorkspaceScreen() {
             </p>
           </div>
 
-          {selected_channel && can_manage && (
+          {selected_channel && (
             <div className='workspace-main__actions'>
               <button
                 type='button'
                 className='workspace-main__action'
-                onClick={() => setChannelModal({ channel: selected_channel })}
+                onClick={() => setRefreshCounter(n => n + 1)}
               >
-                Editar
+                Actualizar
               </button>
-              <button
-                type='button'
-                className='workspace-main__action workspace-main__action--danger'
-                onClick={handleDeleteChannel}
-              >
-                Eliminar
-              </button>
+              {can_manage && (
+                <>
+                  <button
+                    type='button'
+                    className='workspace-main__action'
+                    onClick={() => setChannelModal({ channel: selected_channel })}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type='button'
+                    className='workspace-main__action workspace-main__action--danger'
+                    onClick={handleDeleteChannel}
+                  >
+                    Eliminar
+                  </button>
+                </>
+              )}
             </div>
           )}
           {!selected_channel && can_manage && (
@@ -308,7 +320,11 @@ function WorkspaceScreen() {
         )}
 
         {selected_channel ? (
-          <ChannelMessages workspace_id={workspace_id} channel={selected_channel} />
+          <ChannelMessages
+            workspace_id={workspace_id}
+            channel={selected_channel}
+            refresh_counter={refresh_counter}
+          />
         ) : (
           <div className='workspace-main__body'>
             <div className='workspace-welcome'>

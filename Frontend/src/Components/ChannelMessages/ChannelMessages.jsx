@@ -21,7 +21,7 @@ function formatTime(value) {
       })
 }
 
-function ChannelMessages({ workspace_id, channel }) {
+function ChannelMessages({ workspace_id, channel, refresh_counter }) {
 
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
@@ -29,12 +29,17 @@ function ChannelMessages({ workspace_id, channel }) {
   const [error, setError] = useState(null)
   const [contenido, setContenido] = useState('')
   const list_ref = useRef(null)
+  const last_channel_key = useRef(null)
 
   useEffect(
     () => {
+      const channel_key = `${workspace_id}:${channel._id}`
+      const channel_changed = last_channel_key.current !== channel_key
+      last_channel_key.current = channel_key
+
       let active = true
 
-      setMessages([])
+      if (channel_changed) setMessages([])
       setLoading(true)
       setError(null)
 
@@ -53,7 +58,7 @@ function ChannelMessages({ workspace_id, channel }) {
         active = false
       }
     },
-    [workspace_id, channel._id]
+    [workspace_id, channel._id, refresh_counter]
   )
 
   useEffect(
@@ -98,7 +103,7 @@ function ChannelMessages({ workspace_id, channel }) {
   return (
     <div className='channel-messages'>
       <div className='channel-messages__list' ref={list_ref}>
-        {loading && <span className='channel-messages__hint'>Cargando mensajes…</span>}
+        {loading && messages.length === 0 && <span className='channel-messages__hint'>Cargando mensajes…</span>}
 
         {!loading && error && <Alert type='error'>{error}</Alert>}
 

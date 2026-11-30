@@ -127,6 +127,12 @@
   background-color: var(--brand-dark);
 }
 
+.channel-composer__button:focus-visible,
+.channel-composer__input:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
 .channel-composer__button:disabled {
   opacity: 0.6;
   cursor: not-allowed;

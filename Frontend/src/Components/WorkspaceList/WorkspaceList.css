@@ -47,6 +47,33 @@ tarjeta con header, filas de workspaces con avatar, iniciales de miembros y flec
   text-align: center;
 }
 
+.error-text {
+  color: var(--error-ink);
+}
+
+.workspace-list-message button {
+  align-self: center;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: var(--brand);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.workspace-list-message button:hover {
+  background-color: var(--brand-dark);
+}
+
+.workspace-list-message button:focus-visible,
+.workspace-item:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
 .workspace-list-section-title {
   font-size: 14px;
   font-weight: 700;
@@ -101,6 +128,7 @@ tarjeta con header, filas de workspaces con avatar, iniciales de miembros y flec
   display: flex;
   align-items: center;
   gap: 3px;
+  flex-wrap: wrap;
 }
 
 .workspace-member-initial {
