@@ -242,9 +242,32 @@ canal seleccionado o la bienvenida del espacio de trabajo.
 .workspace-sidebar__footer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-height: var(--workspace-composer-height);
   padding: 12px 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.workspace-sidebar__logout {
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.workspace-sidebar__logout:hover {
+  background-color: rgba(224, 30, 90, 0.45);
+}
+
+.workspace-sidebar__logout:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
 }
 
 .workspace-sidebar__footer a {

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useWorkspaceContext } from '../../Contexts/WorkspaceContext'
 import { useMemberContext } from '../../Contexts/MemberContext'
 import { useChannelContext } from '../../Contexts/ChannelContext'
-import { getCurrentUser } from '../../services/authService'
+import { getCurrentUser, logout } from '../../services/authService'
 import { deleteChannel } from '../../services/channelService'
 import { removeWorkspaceMember } from '../../services/memberService'
 import { deleteWorkspace } from '../../services/workspaceService'
@@ -76,6 +76,11 @@ function WorkspaceScreen() {
     : false
   const can_assign_admin = current_membership?.member_rol === 'owner'
   const can_delete_workspace = current_membership?.member_rol === 'owner'
+
+  function handleLogout() {
+    logout()
+    navigate('/login')
+  }
 
   async function handleDeleteChannel() {
     if (!selected_channel) return
@@ -246,6 +251,9 @@ function WorkspaceScreen() {
 
         <footer className='workspace-sidebar__footer'>
           <Link to='/home'>Volver al inicio</Link>
+          <button type='button' className='workspace-sidebar__logout' onClick={handleLogout}>
+            Cerrar sesión
+          </button>
         </footer>
       </aside>
 

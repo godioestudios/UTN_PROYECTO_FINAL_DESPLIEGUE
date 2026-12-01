@@ -1,10 +1,22 @@
+import { useNavigate } from 'react-router'
 import WorkspaceList from '../../Components/WorkspaceList/WorkspaceList'
+import { logout } from '../../services/authService'
 import './HomeScreen.css'
 
 function HomeScreeen() {
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    logout()
+    navigate('/login')
+  }
+
   return (
     <main className='home-screen'>
       <section className='home-card' aria-labelledby='home-title'>
+        <button type='button' className='home-logout' onClick={handleLogout}>
+          Cerrar sesión
+        </button>
         <img
           className='home-logo'
           alt='Slack'

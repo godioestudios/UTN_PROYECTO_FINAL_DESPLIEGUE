@@ -10,6 +10,29 @@
   margin: 0 auto;
 }
 
+.home-logout {
+  display: block;
+  margin: 0 0 14px auto;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--error-ink);
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.home-logout:hover {
+  background-color: var(--error-bg);
+}
+
+.home-logout:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
 .home-logo {
   display: block;
   margin: 0 auto 14px;
