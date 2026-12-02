@@ -37,7 +37,7 @@ Funcionalidades cubiertas actualmente:
 |---|---|
 | Runtime | Node.js (módulos ES, `type: module`) |
 | Framework HTTP | Express 5 |
-| Base de datos | MongoDB (Mongoose) — también existe config para MySQL (mysql2) |
+| Base de datos | MongoDB (Mongoose) — existe una config de MySQL (mysql2) presente pero no utilizada |
 | Autenticación | JWT (`jsonwebtoken`) |
 | Encriptación | `bcrypt` |
 | Emails | `nodemailer` (cuenta Gmail) |
@@ -50,7 +50,7 @@ Funcionalidades cubiertas actualmente:
 ```
 src/
 ├── main.js                  → Punto de entrada: configura Express, middlewares globales y monta los routers
-├── config/                  → Conexiones (mongo, mysql, mailer) y variables de entorno
+├── config/                  → Entorno y conexiones (MongoDB, mailer; MySQL presente sin uso)
 ├── routes/                  → Definición de rutas y aplicación de middlewares por endpoint
 │   ├── workspace.router.js  → Rutas de workspaces; monta member.router en /:workspace_id/members
 │   └── member.router.js     → Rutas anidadas de membresías (mergeParams: true)
@@ -208,4 +208,14 @@ Copiá `.env.example` como `.env` y completá sus valores. Las variables requeri
 
 El proyecto incluye `vercel.json` para Vercel. Configurá las variables de entorno listadas arriba en el proveedor y asegurate de que `URL_FRONTEND` apunte al frontend desplegado para que los links de verificación funcionen.
 
-**URL pública del backend:** pendiente de completar al publicar el proyecto.
+**URL pública del backend:** https://utn-proyecto-final-despliegue-backe.vercel.app
+
+**Documentación Swagger:** https://utn-proyecto-final-despliegue-backe.vercel.app/api/docs
+
+**Repositorio (backend + frontend):** https://github.com/godioestudios/UTN_PROYECTO_FINAL_DESPLIEGUE
+
+---
+
+## 7. Licencia
+
+Distribuido bajo la licencia **ISC**. Ver [`../LICENSE`](../LICENSE).

@@ -62,7 +62,15 @@ npm run preview  # previsualiza el build generado
 
 El repositorio incluye `vercel.json` para servir la SPA en Vercel. En el proyecto desplegado configurá `VITE_APP_URL_BACKEND` con la URL pública de la API y realizá un nuevo deploy.
 
-**URL pública del frontend:** pendiente de completar al publicar el proyecto.
+**URL pública del frontend:** https://utn-proyecto-final-despliegue-front.vercel.app
+
+**URL pública del backend:** https://utn-proyecto-final-despliegue-backe.vercel.app
+
+**Repositorio (backend + frontend):** https://github.com/godioestudios/UTN_PROYECTO_FINAL_DESPLIEGUE
+
+## Licencia
+
+Distribuido bajo la licencia **ISC**. Ver [`../LICENSE`](../LICENSE).
 
 ## Backend y documentación de la API
 
