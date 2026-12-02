@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import React from 'react'
+import { Link, useSearchParams } from 'react-router'
 import useForm from '../../hooks/useForm'
 import useRequest from '../../hooks/useRequest'
 import { register, decodeJwtPayload } from '../../services/authService'
@@ -15,17 +15,6 @@ function RegisterScreen() {
   const initial_state = { name: '', email: invitation?.email || '', password: '' }
   const { formState, handleChangeInput } = useForm(initial_state)
   const { loading, response, error, sendRequest } = useRequest()
-  const navigate = useNavigate()
-
-  useEffect(
-    () => {
-      if (response && invitation_token) {
-        const timeout = setTimeout(() => navigate(`/login?invitation_token=${encodeURIComponent(invitation_token)}`), 2500)
-        return () => clearTimeout(timeout)
-      }
-    },
-    [response]
-  )
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -86,11 +75,8 @@ function RegisterScreen() {
             !loading
             &&
             <Alert type='success'>
-              {
-                invitation_token
-                  ? 'Cuenta creada y email verificado. Te redirigimos a iniciar sesión...'
-                  : 'Registro exitoso, revisa tu correo electronico para verificar la cuenta'
-              }
+              Registro exitoso. Tenés que verificar tu correo electrónico para poder ingresar. Revisá tu bandeja de entrada.
+              {invitation_token && ' Al verificarlo, se aceptará automáticamente la invitación al espacio de trabajo.'}
             </Alert>
           }
         </form>

@@ -197,6 +197,30 @@ export async function validateWorkspaceInvitationToken(invitation_token) {
 }
 
 /*
+CREATE PENDING MEMBERSHIP (para el registro desde una invitacion)
+1. usa el payload ya validado del token de invitacion
+2. crea la membresia con invitacion_aceptada=false
+   (se acepta recien cuando el usuario verifica su email)
+*/
+export async function createPendingMembershipForUser(invitation_payload, user) {
+    return await member_repository.create(
+        user._id,
+        invitation_payload.workspace_id,
+        invitation_payload.rol,
+        false
+    )
+}
+
+/*
+ACCEPT PENDING INVITATIONS (lógica usada al verificar el email)
+1. busca todas las membresias pendientes del usuario
+2. las marca como aceptadas para que aparezcan en el home
+*/
+export async function acceptPendingInvitationsForUser(user_id) {
+    return await member_repository.acceptPendingInvitationsByUserId(user_id)
+}
+
+/*
 ACCEPT INVITATION (para un usuario ya registrado/autenticado)
 1. valida el token de invitacion
 2. exige que el email del usuario este verificado

@@ -99,8 +99,9 @@ REGISTER (lógica del endpoint POST /api/auth/register)
 2. valida que el email no este usado
 3. si viene un token de invitacion, lo valida y exige que el email coincida
 4. encripta la password
-5. crea el usuario (verificado si vino con invitacion)
-6. si vino con invitacion, crea la membresia; sino envia el mail de verificacion
+5. crea el usuario SIEMPRE sin verificar
+6. si vino con invitacion, deja la membresia pendiente
+7. envia el mail de verificacion (la invitacion se acepta recien al verificar)
 */
 export async function registerUser(username, email, password, invitation_token) {
     if (!username || !username.trim() || !email || !password) {
@@ -122,10 +123,10 @@ export async function registerUser(username, email, password, invitation_token) 
         )
     }
 
-    /* 
-    Si el registro viene desde una invitacion, el clic en el mail ya prueba
-    que el usuario es dueño de ese email, asi que validamos el token y
-    exigimos que el email coincida.
+    /*
+    Si el registro viene desde una invitacion, validamos el token y exigimos
+    que el email coincida. La membresia queda PENDIENTE hasta que el usuario
+    verifique su email (la verifica el link del mail de verificacion).
     */
     let invitation_payload = null
     if (invitation_token) {
@@ -142,20 +143,20 @@ export async function registerUser(username, email, password, invitation_token) 
     */
     const password_hash = await generateHash(password)
 
+    //El usuario siempre arranca sin verificar, tenga o no invitacion
     const user_created = await user_repository.create(
         username.trim(),
         normalized_email,
         password_hash,
-        Boolean(invitation_payload)
+        false
     )
 
     if (invitation_payload) {
-        //El usuario ya queda verificado por el clic en el mail de invitacion
-        await member_services.acceptWorkspaceInvitationForUser(invitation_token, user_created)
+        //Dejamos la membresia pendiente: se acepta al verificar el email
+        await member_services.createPendingMembershipForUser(invitation_payload, user_created)
     }
-    else {
-        await sendVerificationEmailTo(normalized_email)
-    }
+
+    await sendVerificationEmailTo(normalized_email)
 }
 
 /* 
@@ -288,6 +289,9 @@ export async function verifyUserEmail(verification_token) {
             email_verificado: true
         }
     )
+
+    //Al verificar el email aceptamos las invitaciones que habian quedado pendientes
+    await member_services.acceptPendingInvitationsForUser(user_found._id)
 }
 
 /* 

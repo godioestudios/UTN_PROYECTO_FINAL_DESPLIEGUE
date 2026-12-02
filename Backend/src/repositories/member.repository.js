@@ -30,6 +30,18 @@ class MemberRepository {
         )
     }
 
+    //Acepta todas las invitaciones pendientes de un usuario (se usa al verificar el email)
+    async acceptPendingInvitationsByUserId(userId) {
+        return await Member.updateMany(
+            {
+                fk_id_usuario: userId,
+                invitacion_aceptada: false,
+                activo: true
+            },
+            { invitacion_aceptada: true }
+        )
+    }
+
     async updateRoleById(memberId, role) {
         const result = await Member.findByIdAndUpdate(memberId, { rol: role })
         console.log(result)

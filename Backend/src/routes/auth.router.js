@@ -16,7 +16,8 @@ Validacion del email del usuario
  *     description: |
  *       Crea el usuario con la contrasena encriptada (bcrypt) y envia un mail
  *       con un link de verificacion (JWT de 7 dias). La cuenta queda con
- *       `email_verificado: false` hasta confirmar el mail.
+ *       `email_verificado: false` hasta confirmar el mail, incluso si el registro
+ *       viene desde una invitacion.
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -44,8 +45,9 @@ Validacion del email del usuario
  *                 type: string
  *                 description: |
  *                   Opcional. Token de invitacion a un workspace. Si viene, el
- *                   email debe coincidir con el de la invitacion, la cuenta queda
- *                   verificada y se crea la membresia aceptada.
+ *                   email debe coincidir con el de la invitacion y se crea una
+ *                   membresia pendiente. La membresia se acepta recien cuando el
+ *                   usuario verifica su email.
  *     responses:
  *       201:
  *         description: Usuario registrado y mail de verificacion enviado
