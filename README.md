@@ -61,7 +61,7 @@ proyecto-desplegado/
 │       ├── services/          # Cliente API por dominio
 │       ├── Middlewares/       # Protección de rutas
 │       └── hooks/, utils/
-└── consigna.md                # Enunciado del trabajo
+
 ```
 
 > La base de datos es MongoDB. `mysql.config.js` queda como config de ejemplo sin uso.
@@ -145,7 +145,6 @@ Ambos proyectos incluyen `vercel.json`:
 
 - [`Backend/README.md`](Backend/README.md) — API, endpoints, middlewares y arquitectura.
 - [`Frontend/README.md`](Frontend/README.md) — rutas y funcionamiento del cliente.
-- [`consigna.md`](consigna.md) — enunciado del trabajo integrador.
 
 ## Licencia
 
